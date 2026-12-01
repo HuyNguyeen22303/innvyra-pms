@@ -69,6 +69,10 @@ export function createApp(
   app.use(cors(corsOptions(env)));
   app.use(express.json({ limit: '16kb' }));
   app.use(cookieParser());
+  app.get('/health', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ success: true, data: { status: 'ok' } });
+  });
   if (paymentQr)
     app.use('/api/v1', paymentQrRoutes(paymentQr, new AuthService(repository, env), env));
   if (platformAuth) {
