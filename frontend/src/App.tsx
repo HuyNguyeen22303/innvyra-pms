@@ -21,11 +21,11 @@ export const App: React.FC = () => {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <ConfigProvider theme={pmsTheme} locale={viVN}>
-          <AntdApp>
-            <BrowserRouter>
+          <BrowserRouter>
+            <AntdApp>
               <AppRoutes />
-            </BrowserRouter>
-          </AntdApp>
+            </AntdApp>
+          </BrowserRouter>
         </ConfigProvider>
       </QueryClientProvider>
     </ErrorBoundary>
