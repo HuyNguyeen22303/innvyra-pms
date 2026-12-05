@@ -1,4 +1,9 @@
 import { AppError } from '../../shared/errors/app-error.js';
+import { randomUUID } from 'node:crypto';
+import {
+  completeMaterialsBody,
+  type CompleteMaterialsInput,
+} from '../inventory/supply-workflow.schema.js';
 import { pageResult } from '../../shared/validation/room-input.js';
 import {
   allowed,
@@ -34,15 +39,21 @@ export class HousekeepingService {
     return task;
   }
   private async usable(repo: HousekeepingRepository, scope: OperationsScope, roomId: bigint) {
-    const room = await repo.room(scope.hotelId, roomId);
+    let room = await repo.room(scope.hotelId, roomId);
     if (!room) throw new AppError(404, 'ROOM_NOT_FOUND', 'Room not found');
     if (room.occupancy)
       conflict('ROOM_CURRENTLY_OCCUPIED', 'Turnover cleaning requires a vacant room');
-    if (
-      !room.isActive ||
-      room.physicalStatus !== 'ACTIVE' ||
-      (await repo.currentBlock(scope.hotelId, roomId))
-    )
+    const activeBlock = await repo.currentBlock(scope.hotelId, roomId);
+    if (activeBlock)
+      conflict('ROOM_UNDER_MAINTENANCE', 'Room must be active and free of current maintenance');
+    if (room.physicalStatus === 'MAINTENANCE') {
+      await repo.roomState(scope.hotelId, roomId, {
+        physicalStatus: 'ACTIVE',
+        maintenanceManaged: false,
+      });
+      room = { ...room, physicalStatus: 'ACTIVE', maintenanceManaged: false };
+    }
+    if (!room.isActive || room.physicalStatus !== 'ACTIVE')
       conflict('ROOM_UNDER_MAINTENANCE', 'Room must be active and free of current maintenance');
     return room;
   }
@@ -117,12 +128,20 @@ export class HousekeepingService {
     id: bigint,
     action: 'start' | 'complete' | 'inspect' | 'cancel',
     input?: InspectInput | string,
+    completion?: CompleteMaterialsInput,
   ) {
     allowed(scope, action === 'inspect' || action === 'cancel' ? managers : cleaners);
     return this.repository.withHotelLock(
       scope.hotelId,
       async (repo: PrismaHousekeepingRepository) => {
         const task = await this.requireTask(repo, scope, id);
+        if (
+          action === 'complete' &&
+          completion &&
+          repo.workflow &&
+          (await repo.workflow.replayCompletion(scope, task, completion))
+        )
+          return view(task);
         const expected =
           action === 'start'
             ? 'PENDING'
@@ -163,11 +182,26 @@ export class HousekeepingService {
                 ? 'READY'
                 : 'DIRTY';
         const now = new Date();
+        if (action === 'complete' && completion) {
+          if (!repo.workflow)
+            throw new AppError(
+              503,
+              'MATERIAL_TRACKING_UNAVAILABLE',
+              'Material tracking unavailable',
+            );
+          await repo.workflow.recordCompletion(scope, task, completion);
+        }
         await repo.update(scope.hotelId, id, {
           status,
           ...(['COMPLETED', 'CANCELLED'].includes(status) ? { activeRoomId: null } : {}),
           ...(action === 'start'
-            ? { startedAt: now, completedAt: null, inspectedAt: null, inspectedBy: null }
+            ? {
+                workToken: randomUUID(),
+                startedAt: now,
+                completedAt: null,
+                inspectedAt: null,
+                inspectedBy: null,
+              }
             : {}),
           ...(action === 'complete' ? { completedAt: now } : {}),
           ...(action === 'inspect' ? { inspectedAt: now, inspectedBy: scope.actorId } : {}),
@@ -191,11 +225,17 @@ export class HousekeepingService {
       },
     );
   }
-  start(scope: OperationsScope, id: bigint) {
-    return this.transition(scope, id, 'start');
+  start(scope: OperationsScope, id: bigint, notes?: string) {
+    return this.transition(scope, id, 'start', notes);
   }
-  complete(scope: OperationsScope, id: bigint) {
-    return this.transition(scope, id, 'complete');
+  complete(scope: OperationsScope, id: bigint, raw: CompleteMaterialsInput) {
+    const input = completeMaterialsBody.parse(raw);
+    return this.transition(scope, id, 'complete', input.notes, input);
+  }
+  materials(scope: OperationsScope, id: bigint) {
+    if (!this.repository.workflow)
+      throw new AppError(503, 'MATERIAL_TRACKING_UNAVAILABLE', 'Material tracking unavailable');
+    return this.repository.workflow.taskMaterials(scope, id);
   }
   inspect(scope: OperationsScope, id: bigint, input: InspectInput) {
     return this.transition(scope, id, 'inspect', input);

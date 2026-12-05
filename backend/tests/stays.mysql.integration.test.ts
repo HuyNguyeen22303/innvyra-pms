@@ -257,8 +257,16 @@ describe.skipIf(!testUrl)(
       if (!db || !hotels.length) return;
       const where = { hotelId: { in: hotels } };
       await db.operationsAuditLog.deleteMany({ where });
+      await db.housekeepingMaterialCompletion.deleteMany({ where });
       await db.housekeepingTask.deleteMany({ where });
       // Delete only synthetic fixtures created by this test, in foreign-key order.
+      await db.billingAuditLog.deleteMany({ where });
+      await db.billingIdempotency.deleteMany({ where });
+      await db.payment.deleteMany({ where: { ...where, originalPaymentId: { not: null } } });
+      await db.payment.deleteMany({ where });
+      await db.folioItem.deleteMany({ where: { ...where, relatedItemId: { not: null } } });
+      await db.folioItem.deleteMany({ where });
+      await db.folio.deleteMany({ where });
       await db.roomOccupancy.deleteMany({ where });
       await db.roomTransfer.deleteMany({ where });
       await db.stay.deleteMany({ where });
@@ -278,6 +286,30 @@ describe.skipIf(!testUrl)(
       await second?.$disconnect();
     });
 
+    it('finds an in-house service reservation and only its matching stays', async () => {
+      const stayId = await active();
+      const found = await get('/api/v1/reservations').query({
+        eligibleForService: true,
+        lookup: booking.confirmationCode,
+        limit: 1,
+      });
+      expect(found.status).toBe(200);
+      expect(found.body.data.items[0]).toMatchObject({ id: booking.id, status: 'PARTIALLY_CHECKED_IN' });
+      const staysForOrder = await get('/api/v1/stays').query({
+        reservationId: booking.id,
+        status: 'CHECKED_IN',
+        search: booking.confirmationCode,
+      });
+      expect(staysForOrder.status).toBe(200);
+      expect(staysForOrder.body.data.items.map((item: { stayId: string }) => item.stayId)).toEqual([stayId]);
+      for (const search of [undefined, booking.confirmationCode]) {
+        const other = await get('/api/v1/stays').query({ reservationId: missing, ...(search ? { search } : {}) });
+        expect(other.status).toBe(200);
+        expect(other.body.data.items).toEqual([]);
+      }
+      await changeRole('ACCOUNTANT');
+      expect((await get('/api/v1/reservations').query({ lookup: booking.confirmationCode })).status).toBe(403);
+    });
     it('checks in each booked room independently, derives aggregate state and protects inventory/prices', async () => {
       const before = await snapshots();
       const response = await arrive();
@@ -312,7 +344,7 @@ describe.skipIf(!testUrl)(
     it.each(['CANCELLED', 'NO_SHOW'] as const)('refuses arrival for %s booking', async (status) => {
       if (status === 'CANCELLED')
         await bookings.cancel(scope, BigInt(booking.id), { reason: 'Guest cancelled' });
-      else await db.reservation.update({ where: { id: BigInt(booking.id) }, data: { status } });
+      else await bookings.noShow(scope, BigInt(booking.id), { reason: 'Guest did not arrive' });
       expect((await arrive()).body.error.code).toBe('RESERVATION_NOT_CONFIRMED');
       expect(await db.stay.count({ where: { hotelId: scope.hotelId } })).toBe(0);
     });
@@ -427,8 +459,12 @@ describe.skipIf(!testUrl)(
         where: { hotelId: scope.hotelId, activeRoomId: roomIds[0]! },
       });
       await housekeeping.assign(operationsScope, task.id, scope.actorId);
-      await housekeeping.start(operationsScope, task.id);
-      await housekeeping.complete(operationsScope, task.id);
+      const started = await housekeeping.start(operationsScope, task.id);
+      await housekeeping.complete(operationsScope, task.id, {
+        workToken: started.workToken!,
+        materials: [],
+        noMaterialsReason: 'Vệ sinh chuẩn bị phòng, không cấp vật tư tiêu hao',
+      });
       await housekeeping.inspect(operationsScope, task.id, { passed: true });
       expect((await post(path, body)).status).toBe(201);
       await assertConsistent();
@@ -860,6 +896,14 @@ describe.skipIf(!testUrl)(
       ).data.accessToken;
       expect((await get(`/api/v1/stays/${id}`, foreignToken)).status).toBe(404);
       expect((await get('/api/v1/stays', foreignToken)).body.data.pagination.total).toBe(0);
+      for (const search of ['', `&search=${booking.confirmationCode}`]) {
+        const due = await get(
+          `/api/v1/stays?scheduledCheckOutDate=${departure}&status=CHECKED_IN${search}`,
+          foreignToken,
+        );
+        expect(due.status).toBe(200);
+        expect(due.body.data).toMatchObject({ items: [], pagination: { total: 0 } });
+      }
     });
     it('filters, searches, paginates, sorts, exposes occupancy and avoids sensitive guest fields', async () => {
       const id = await active();
@@ -883,6 +927,64 @@ describe.skipIf(!testUrl)(
       expect(JSON.stringify((await get(`/api/v1/stays/${id}`)).body)).not.toMatch(
         /private|passwordHash|documentNumber|phone|email/,
       );
+    });
+    it('filters by booked departure before pagination and drops stays from the queue after checkout', async () => {
+      const first = await active();
+      const queue = `/api/v1/stays?status=CHECKED_IN&scheduledCheckOutDate=${departure}`;
+      const single = await get(queue);
+      expect(single.status).toBe(200);
+      expect(single.body.data).toMatchObject({
+        items: [{ stayId: first }],
+        pagination: { total: 1 },
+      });
+
+      const second = await active(1);
+      for (const search of ['', `&search=${booking.confirmationCode}`]) {
+        const filtered = await get(
+          `${queue}${search}&reservationId=${booking.id}&sortBy=id&sortOrder=asc&limit=1&page=2&includeStatusCounts=true`,
+        );
+        expect(filtered.status).toBe(200);
+        expect(filtered.body.data).toMatchObject({
+          items: [{ stayId: second }],
+          pagination: { total: 2, totalPages: 2, page: 2 },
+          statusCounts: { CHECKED_IN: 2, CHECKED_OUT: 0 },
+        });
+        const differentDate = await get(
+          `/api/v1/stays?status=CHECKED_IN&scheduledCheckOutDate=${today}${search}`,
+        );
+        expect(differentDate.body.data.pagination.total).toBe(0);
+      }
+
+      expect((await post(`/api/v1/stays/${first}/check-out`, {})).status).toBe(200);
+      expect((await get(queue)).body.data).toMatchObject({
+        items: [{ stayId: second }],
+        pagination: { total: 1 },
+      });
+      expect((await get(
+        `/api/v1/stays?status=CHECKED_OUT&scheduledCheckOutDate=${departure}&checkOutDate=${today}`,
+      )).body.data.items).toMatchObject([{ stayId: first }]);
+      expect((await get('/api/v1/stays?scheduledCheckOutDate=2026-02-30')).status).toBe(422);
+    });
+    it('counts matching stays across pages and finds Vietnamese names only for eligible roles', async () => {
+      await db.guest.update({ where: { id: guestId }, data: { fullName: 'Nguyễn Đặng' } });
+      const id = await active();
+      await active(1);
+      expect((await post(`/api/v1/stays/${id}/check-out`, {})).status).toBe(200);
+
+      const searched = await get('/api/v1/stays?includeStatusCounts=true&search=nguyen%20dang&limit=1');
+      expect(searched.status).toBe(200);
+      expect(searched.body.data).toMatchObject({
+        pagination: { total: 2, totalPages: 2 },
+        statusCounts: { CHECKED_IN: 1, CHECKED_OUT: 1 },
+      });
+      expect(searched.body.data.items).toHaveLength(1);
+      expect((await get('/api/v1/stays?search=%25&includeStatusCounts=true')).body.data).toMatchObject({
+        items: [], statusCounts: { CHECKED_IN: 0, CHECKED_OUT: 0 },
+      });
+      await changeRole('ACCOUNTANT');
+      expect((await get('/api/v1/stays?search=nguyen%20dang')).body.data.items).toEqual([]);
+      expect((await get(`/api/v1/stays?search=${booking.confirmationCode}&includeStatusCounts=true&status=CHECKED_IN`)).body.data)
+        .toMatchObject({ pagination: { total: 1 }, statusCounts: { CHECKED_IN: 1, CHECKED_OUT: 0 } });
     });
     it('rejects forged timestamps, state and hotel; enforces CSRF and strict query validation', async () => {
       for (const field of ['hotelId', 'status', 'actualCheckinAt', 'checkinStaffId', 'role']) {

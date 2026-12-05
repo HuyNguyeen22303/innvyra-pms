@@ -144,6 +144,15 @@ describe('Auth HTTP integration (in-memory repository, real Argon2/JWT/middlewar
     ).toBe(401);
     expect((await refresh('innvyra_refresh=invalid')).status).toBe(401);
   });
+  it('distinguishes an anonymous browser startup from an invalid refresh session', async () => {
+    const post = () => request(app).post('/api/v1/auth/refresh?optional=1');
+    expect((await post()).status).toBe(403);
+    expect((await post().set('X-CSRF-Protection', '1')).status).toBe(204);
+    const initial = await login();
+    expect((await post().set('X-CSRF-Protection', '1').set('Cookie', cookie(initial))).status).toBe(
+      200,
+    );
+  });
   it('rejects an expired refresh token', async () => {
     const initial = await login();
     [...repository.tokens.values()][0]!.expiresAt = new Date(0);
@@ -279,12 +288,12 @@ describe('Auth HTTP integration (in-memory repository, real Argon2/JWT/middlewar
     expect(res.status).toBe(400);
     expect(res.body).toMatchObject({ error: { code: 'BAD_REQUEST' } });
   });
-  it('serves Swagger and all five documented operations', async () => {
+  it('serves Swagger and all six documented staff auth operations', async () => {
     expect((await request(app).get('/api-docs/')).status).toBe(200);
     const spec = await request(app).get('/api-docs/openapi.json');
     expect(spec.status).toBe(200);
     const document = spec.body as { paths: Record<string, unknown> };
-    expect(Object.keys(document.paths).filter((path) => path.startsWith('/auth/'))).toHaveLength(5);
+    expect(Object.keys(document.paths).filter((path) => path.startsWith('/auth/'))).toHaveLength(6);
   });
   it('does not expose registration and protects reservations', async () => {
     expect((await request(app).post('/api/v1/auth/register')).status).toBe(401);

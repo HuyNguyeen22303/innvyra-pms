@@ -6,12 +6,14 @@ import type {
   BillingScope,
   CreateOrderInput,
   CreateServiceInput,
+  FolioSummariesQuery,
   LedgerQuery,
   OrderQuery,
   PaymentInput,
   RefundInput,
   ServiceQuery,
   UpdateServiceInput,
+  TerminalSettlementInput,
 } from './billing.types.js';
 
 export const billingScope = (req: Request): BillingScope => {
@@ -75,6 +77,9 @@ export function billingController(service: BillingService) {
     reservationFolio: handler('Folio retrieved', (scope, { params }) =>
       service.getFolio(scope, BigInt(params.reservationId!), true),
     ),
+    folioSummaries: handler<object, FolioSummariesQuery>('Folio summaries retrieved', (scope, { query }) =>
+      service.folioSummaries(scope, query.reservationIds),
+    ),
     folio: handler('Folio retrieved', (scope, { params }) =>
       service.getFolio(scope, BigInt(params.id!)),
     ),
@@ -88,6 +93,14 @@ export function billingController(service: BillingService) {
     ),
     close: handler('Folio closed', (scope, { params }) =>
       service.closeFolio(scope, BigInt(params.id!)),
+    ),
+    terminalSettlement: handler('Terminal settlement preview retrieved', (scope, { params }) =>
+      service.getTerminalSettlement(scope, BigInt(params.id!)),
+    ),
+    settleTerminal: handler<TerminalSettlementInput>(
+      'Terminal folio settled',
+      (scope, { params, body }, key) =>
+        service.settleTerminalFolio(scope, BigInt(params.id!), body, key),
     ),
     payments: handler<object, LedgerQuery>('Payments retrieved', (scope, { params, query }) =>
       service.listPayments(scope, BigInt(params.folioId!), query),

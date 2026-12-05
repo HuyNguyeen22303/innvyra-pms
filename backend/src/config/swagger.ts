@@ -1,3 +1,5 @@
+import { subscriptionPaths, subscriptionSchemas } from './subscriptions.openapi.js';
+import { supplyPaths, supplySchemas } from './supply-workflow.openapi.js';
 import { roomPaths, roomSchemas } from './rooms.openapi.js';
 import { guestPaths, guestSchemas } from './guests.openapi.js';
 import { reservationPaths, reservationSchemas } from './reservations.openapi.js';
@@ -5,6 +7,11 @@ import { stayPaths, staySchemas } from './stays.openapi.js';
 import { billingPaths, billingSchemas } from './billing.openapi.js';
 import { operationsPaths, operationsSchemas } from './operations.openapi.js';
 import { reportPaths, reportSchemas } from './reports.openapi.js';
+import { employeePaths, employeeSchemas } from './employees.openapi.js';
+import { inventoryPaths, inventorySchemas } from './inventory.openapi.js';
+import { platformPaths, platformSchemas } from './platform.openapi.js';
+import { hotelPaths, hotelSchemas } from './hotels.openapi.js';
+import { paymentQrPaths, paymentQrSchemas } from './payment-qr.openapi.js';
 
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 const json = (schema: object) => ({ 'application/json': { schema } });
@@ -82,6 +89,9 @@ export const openApiDocument = {
         'Technical tickets and dated room blocks share inventory locking with reservations.',
     },
     { name: 'Authentication' },
+    { name: 'Platform Authentication' },
+    { name: 'Platform Hotels' },
+    { name: 'Hotel Profile' },
     { name: 'Room Types' },
     { name: 'Rooms' },
     { name: 'Guests' },
@@ -91,10 +101,29 @@ export const openApiDocument = {
     { name: 'Service Orders' },
     { name: 'Folios' },
     { name: 'Payments' },
+    { name: 'Employees' },
+    {
+      name: 'Inventory',
+      description:
+        'Inventory management: items, categories, suppliers, receipts, issues, adjustments, movements and low-stock alerts.',
+    },
   ],
   components: {
     securitySchemes: {
       bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+      platformBearerAuth: {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Innvyra platform tokens only; audience is JWT_AUDIENCE + :platform.',
+      },
+      platformRefreshCookie: {
+        type: 'apiKey',
+        in: 'cookie',
+        name: 'innvyra_platform_refresh',
+        description:
+          'Automatically managed platform refresh cookie, scoped to /api/v1/platform/auth.',
+      },
       refreshCookie: {
         type: 'apiKey',
         in: 'cookie',
@@ -111,6 +140,13 @@ export const openApiDocument = {
       ...billingSchemas,
       ...operationsSchemas,
       ...reportSchemas,
+      ...employeeSchemas,
+      ...inventorySchemas,
+      ...supplySchemas,
+      ...platformSchemas,
+      ...hotelSchemas,
+      ...paymentQrSchemas,
+      ...subscriptionSchemas,
       CurrentUser: {
         type: 'object',
         required: ['id', 'fullName', 'username', 'email', 'role', 'hotelId', 'isActive'],
@@ -125,6 +161,21 @@ export const openApiDocument = {
           },
           hotelId: { type: 'string', pattern: '^[0-9]+$', example: '1' },
           isActive: { type: 'boolean' },
+          mustChangePassword: {
+            type: 'boolean',
+            description:
+              'Temporary credentials can access account endpoints only until password change.',
+          },
+          hotel: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              code: { type: 'string' },
+              name: { type: 'string' },
+              timezone: { type: 'string' },
+              status: { type: 'string', enum: ['ACTIVE', 'SUSPENDED'] },
+            },
+          },
         },
       },
       Error: {
@@ -159,6 +210,13 @@ export const openApiDocument = {
     ...reportPaths,
     ...roomPaths,
     ...guestPaths,
+    ...employeePaths,
+    ...inventoryPaths,
+    ...supplyPaths,
+    ...platformPaths,
+    ...hotelPaths,
+    ...paymentQrPaths,
+    ...subscriptionPaths,
     '/auth/login': {
       post: {
         tags: ['Authentication'],
@@ -193,12 +251,21 @@ export const openApiDocument = {
       post: {
         tags: ['Authentication'],
         summary: 'Rotate the refresh token',
-        security: [{ refreshCookie: [] }],
-        parameters: [csrf],
+        security: [{ refreshCookie: [] }, {}],
+        parameters: [
+          csrf,
+          {
+            name: 'optional',
+            in: 'query',
+            schema: { type: 'string', enum: ['1'] },
+            description: 'Return 204 when the refresh cookie is absent during browser startup.',
+          },
+        ],
         description:
           'No request body. Old tokens are single-use. Replaying a consumed token revokes the session, including all access tokens. A concurrent refresh can revoke the session; clients must coordinate refresh calls.',
         responses: {
           200: tokenResponse,
+          204: { description: 'No refresh cookie in optional mode' },
           401: error('Missing, invalid, expired, revoked, or reused token'),
           403: error('CSRF / Origin rejected, or unknown role'),
           429: error('Refresh rate limited'),

@@ -44,12 +44,28 @@ describe.skipIf(!testUrl)(
       request(app)
         .get('/api/v1' + path)
         .auth(tokens[role], { type: 'bearer' });
-    const post = (path: string, body: object = {}, target = app, role: RoleCode = 'ADMIN') =>
-      request(target)
+    const post = async (
+      path: string,
+      body: object = {},
+      target = app,
+      role: RoleCode = 'ADMIN',
+    ) => {
+      if (/\/housekeeping\/tasks\/[^/]+\/complete$/.test(path) && !('workToken' in body)) {
+        const id = path.split('/')[3]!;
+        const current = await db.housekeepingTask.findFirst({ where: { id: BigInt(id) } });
+        body = {
+          ...body,
+          workToken: current?.workToken ?? randomUUID(),
+          materials: [],
+          noMaterialsReason: 'Không sử dụng vật tư tiêu hao trong ca kiểm thử này',
+        };
+      }
+      return request(target)
         .post('/api/v1' + path)
         .auth(tokens[role], { type: 'bearer' })
         .set('X-CSRF-Protection', '1')
         .send(body);
+    };
     const patch = (path: string, body: object, role: RoleCode = 'ADMIN') =>
       request(app)
         .patch('/api/v1' + path)
@@ -117,6 +133,30 @@ describe.skipIf(!testUrl)(
       return { booking, stay };
     };
     const state = (index = 0) => db.room.findUniqueOrThrow({ where: { id: rooms[index]! } });
+    it('counts blocks independently of pagination and only within the current hotel', async () => {
+      const sample = {
+        roomId: rooms[0]!,
+        createdBy: scope.actorId,
+        hotelId: scope.hotelId,
+        startDate: asDate(tomorrow),
+        endDate: asDate(end),
+        reason: 'Pagination count fixture',
+      };
+      await db.maintenanceBlock.createMany({
+        data: Array.from({ length: 101 }, () => sample),
+      });
+      const page = await get('/maintenance/blocks?status=SCHEDULED&limit=10&page=11');
+      expect(page.status).toBe(200);
+      expect(page.body.data.items).toHaveLength(1);
+      expect(page.body.data.pagination.total).toBe(101);
+      const stats = await get('/maintenance/blocks/stats');
+      expect(stats.status).toBe(200);
+      expect(stats.body.data).toEqual([{ status: 'SCHEDULED', count: 101 }]);
+      const foreign = await request(app)
+        .get('/api/v1/maintenance/blocks/stats')
+        .auth(foreignToken, { type: 'bearer' });
+      expect(foreign.body.data).toEqual([]);
+    });
     beforeAll(async () => {
       const url = new URL(testUrl!);
       if (
@@ -258,7 +298,15 @@ describe.skipIf(!testUrl)(
       vi.restoreAllMocks();
       if (!db || !hotels.length) return;
       const where = { hotelId: { in: hotels } };
+      await db.billingAuditLog.deleteMany({ where });
+      await db.billingIdempotency.deleteMany({ where });
+      await db.payment.deleteMany({ where: { ...where, originalPaymentId: { not: null } } });
+      await db.payment.deleteMany({ where });
+      await db.folioItem.deleteMany({ where: { ...where, relatedItemId: { not: null } } });
+      await db.folioItem.deleteMany({ where });
+      await db.folio.deleteMany({ where });
       await db.operationsAuditLog.deleteMany({ where });
+      await db.housekeepingMaterialCompletion.deleteMany({ where });
       await db.housekeepingTask.deleteMany({ where });
       await db.maintenanceBlock.deleteMany({ where });
       await db.maintenanceTicket.deleteMany({ where });
@@ -374,6 +422,10 @@ describe.skipIf(!testUrl)(
       expect((await post(taskPath(id, 'start'))).status).toBe(403);
       const dirty = await get('/housekeeping/dirty-rooms?floorNumber=3&limit=1&sortOrder=desc');
       expect(dirty.body.data.items[0].occupancyStatus).toBe('VACANT');
+      const roomNumber = encodeURIComponent(dirty.body.data.items[0].roomNumber);
+      const searched = await get(`/housekeeping/dirty-rooms?search=${roomNumber}&limit=1`);
+      expect(searched.body.data.items[0].id).toBe(dirty.body.data.items[0].id);
+      expect((await get('/housekeeping/dirty-rooms?search=missing-room')).body.data.pagination.total).toBe(0);
       expect(JSON.stringify(dirty.body)).not.toMatch(/PRIVATE_|passwordHash|bookerGuest/);
       expect(JSON.stringify((await get('/housekeeping/tasks/' + id)).body)).not.toMatch(
         /PRIVATE_|passwordHash|bookerGuest/,
@@ -505,6 +557,16 @@ describe.skipIf(!testUrl)(
       );
       expect(result.body.data.pagination.total).toBe(1);
       expect((await get('/maintenance/tickets', 'TECHNICIAN')).body.data.items).toHaveLength(1);
+      // Room numbers are part of the free-text search, not just title/description.
+      const byRoom = await get('/maintenance/tickets?search=301');
+      expect(byRoom.body.data.pagination.total).toBe(2);
+      const stats = await get('/maintenance/tickets/stats');
+      expect(stats.body.data).toEqual(
+        expect.arrayContaining([
+          { status: 'OPEN', count: 1 },
+          { status: 'ASSIGNED', count: 1 },
+        ]),
+      );
     });
     it('rejects invalid/overlapping blocks but allows adjacent half-open intervals', async () => {
       expect((await post('/maintenance/blocks', blockInput(0, end, today))).status).toBe(422);
@@ -693,7 +755,15 @@ describe.skipIf(!testUrl)(
           post(taskPath(id, action), body, app, role),
           post(taskPath(id, action), body, otherApp, role),
         ]);
-        expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
+        expect(responses.map((r) => r.status).sort()).toEqual(
+          action === 'complete' ? [200, 200] : [200, 409],
+        );
+        if (action === 'complete')
+          expect(
+            await db.housekeepingMaterialCompletion.count({
+              where: { hotelId: scope.hotelId, taskId: BigInt(id) },
+            }),
+          ).toBe(1);
         expect((await state()).housekeepingStatus).toBe(
           action === 'start' ? 'CLEANING' : action === 'complete' ? 'INSPECTION' : 'READY',
         );
@@ -931,6 +1001,7 @@ describe.skipIf(!testUrl)(
         '/housekeeping/dirty-rooms',
         '/maintenance/tickets',
         '/maintenance/blocks',
+        '/maintenance/blocks/stats',
       ])
         expect((await get(path, 'ACCOUNTANT')).status).toBe(403);
       expect((await get('/housekeeping/tasks', 'TECHNICIAN')).status).toBe(403);
@@ -954,7 +1025,7 @@ describe.skipIf(!testUrl)(
       expect((await get('/maintenance/blocks/' + id)).body.data.status).toBe('ACTIVE');
       expect((await state()).housekeepingStatus).toBe('DIRTY');
     });
-    it('serves Swagger UI and all 22 documented operations with response schemas, auth and errors', async () => {
+    it('serves Swagger UI and all 25 documented operations with response schemas, auth and errors', async () => {
       expect((await request(app).get('/api-docs/')).status).toBe(200);
       const spec = (await request(app).get('/api-docs/openapi.json')).body;
       const paths = Object.entries(spec.paths).filter(
@@ -965,7 +1036,9 @@ describe.skipIf(!testUrl)(
           path as Record<string, { security: object[]; responses: object; description: string }>,
         ),
       );
-      expect(operations).toHaveLength(22);
+      expect(operations).toHaveLength(25);
+      expect(spec.paths['/maintenance/tickets/stats']).toHaveProperty('get');
+      expect(spec.paths['/maintenance/blocks/stats']).toHaveProperty('get');
       for (const operation of operations) {
         expect(operation.security).toEqual([{ bearerAuth: [] }]);
         expect(operation.responses).toHaveProperty('409');

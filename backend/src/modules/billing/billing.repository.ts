@@ -1,5 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
+import { Prisma, type FolioItem, type Payment, type PrismaClient } from '../../generated/prisma/client.js';
 import { AppError } from '../../shared/errors/app-error.js';
 import type {
   BillingOperations,
@@ -9,7 +9,54 @@ import type {
   ServiceQuery,
 } from './billing.types.js';
 
-const orderInclude = { items: { orderBy: { id: 'asc' } } } as const;
+type FolioLedger = {
+  items: Pick<FolioItem, 'entryType' | 'amount'>[];
+  payments: Pick<Payment, 'paymentType' | 'status' | 'amount'>[];
+};
+
+const orderInclude = {
+  items: { orderBy: { id: 'asc' } },
+  reservation: {
+    select: {
+      confirmationCode: true,
+      bookerGuest: { select: { fullName: true } },
+    },
+  },
+  stay: {
+    select: {
+      currentRoom: {
+        select: {
+          roomNumber: true,
+          roomType: { select: { name: true } },
+        },
+      },
+    },
+  },
+} as const;
+export type OrderRecord = Prisma.ServiceOrderGetPayload<{ include: typeof orderInclude }>;
+
+/**
+ * One box for booking code, guest name or physical room. A numeric term is a
+ * room-number prefix (so "2" finds 201/202 without also matching 102), never an
+ * internal order/reservation/stay ID. Guest-name matching is optional because
+ * only front-desk roles are allowed to search guests by name.
+ */
+function orderSearchFilters(
+  search: string,
+  matchGuestName: boolean,
+): Prisma.ServiceOrderWhereInput[] {
+  if (/^\d+$/.test(search))
+    return [{ stay: { currentRoom: { roomNumber: { startsWith: search } } } }];
+
+  const filters: Prisma.ServiceOrderWhereInput[] = [
+    { reservation: { confirmationCode: { contains: search } } },
+    { stay: { currentRoom: { roomNumber: { contains: search } } } },
+  ];
+  if (matchGuestName)
+    filters.push({ reservation: { bookerGuest: { fullName: { contains: search } } } });
+  return filters;
+}
+
 export class PrismaBillingRepository {
   constructor(
     private readonly prisma: PrismaClient,
@@ -22,6 +69,7 @@ export class PrismaBillingRepository {
     hotelId: bigint,
     action: (repository: BillingOperations) => Promise<T>,
   ): Promise<T> {
+    if (this.tx) return action(this);
     for (let attempt = 0; ; attempt++) {
       try {
         return await this.prisma.$transaction(
@@ -106,12 +154,17 @@ export class PrismaBillingRepository {
   order(hotelId: bigint, id: bigint) {
     return this.db.serviceOrder.findFirst({ where: { hotelId, id }, include: orderInclude });
   }
-  async orders(hotelId: bigint, query: OrderQuery) {
+  async orders(
+    hotelId: bigint,
+    query: OrderQuery,
+    options: { matchGuestName: boolean } = { matchGuestName: true },
+  ) {
     const where: Prisma.ServiceOrderWhereInput = {
       hotelId,
       ...(query.reservationId ? { reservationId: BigInt(query.reservationId) } : {}),
       ...(query.stayId ? { stayId: BigInt(query.stayId) } : {}),
       ...(query.status ? { status: query.status } : {}),
+      ...(query.search ? { OR: orderSearchFilters(query.search, options.matchGuestName) } : {}),
     };
     return {
       items: await this.db.serviceOrder.findMany({
@@ -143,14 +196,25 @@ export class PrismaBillingRepository {
   reservationFolio(hotelId: bigint, reservationId: bigint) {
     return this.db.folio.findFirst({ where: { hotelId, reservationId } });
   }
+  reservationFolios(hotelId: bigint, reservationIds: bigint[]) {
+    return this.db.folio.findMany({
+      where: { hotelId, reservationId: { in: reservationIds } },
+      select: { id: true, reservationId: true, status: true, closedAt: true },
+    });
+  }
   createFolio(hotelId: bigint, reservationId: bigint) {
     return this.db.folio.create({ data: { hotelId, reservationId, currency: 'VND' } });
   }
-  closeFolio(hotelId: bigint, id: bigint) {
-    return this.db.folio.update({
+  async closeFolio(hotelId: bigint, id: bigint) {
+    const folio = await this.db.folio.update({
       where: { hotelId, id, status: 'OPEN' },
       data: { status: 'CLOSED', closedAt: new Date() },
     });
+    await this.db.paymentRequest.updateMany({
+      where: { hotelId, reservationId: folio.reservationId, status: 'PENDING' },
+      data: { status: 'CANCELLED', cancelledReason: 'Folio đã đóng' },
+    });
+    return folio;
   }
   item(hotelId: bigint, folioId: bigint, id: bigint) {
     return this.db.folioItem.findFirst({ where: { hotelId, folioId, id } });
@@ -174,31 +238,57 @@ export class PrismaBillingRepository {
     };
   }
   async ledger(hotelId: bigint, folioId: bigint) {
-    // Aggregate by entry category in SQL, then calculate with Decimal. No mutable balance column.
+    return (await this.ledgers(hotelId, [folioId])).get(folioId)!;
+  }
+  async ledgers(hotelId: bigint, folioIds: bigint[]) {
+    const ledgers = new Map<bigint, FolioLedger>(
+      folioIds.map((id) => [id, { items: [], payments: [] }]),
+    );
+    if (!folioIds.length) return ledgers;
+    const where = { hotelId, folioId: { in: folioIds } };
     const items = await this.db.folioItem.groupBy({
-      by: ['entryType'],
-      where: { hotelId, folioId },
+      by: ['folioId', 'entryType'],
+      where,
       _sum: { amount: true },
     });
     const payments = await this.db.payment.groupBy({
-      by: ['paymentType', 'status'],
-      where: { hotelId, folioId },
+      by: ['folioId', 'paymentType', 'status'],
+      where,
       _sum: { amount: true },
     });
-    return {
-      items: items.map((item) => ({
+    for (const item of items) {
+      ledgers.get(item.folioId)!.items.push({
         entryType: item.entryType,
         amount: item._sum.amount ?? new Prisma.Decimal(0),
-      })),
-      payments: payments.map((payment) => ({
+      });
+    }
+    for (const payment of payments) {
+      ledgers.get(payment.folioId)!.payments.push({
         paymentType: payment.paymentType,
         status: payment.status,
         amount: payment._sum.amount ?? new Prisma.Decimal(0),
-      })),
-    };
+      });
+    }
+    return ledgers;
   }
   payment(hotelId: bigint, id: bigint) {
     return this.db.payment.findFirst({ where: { hotelId, id } });
+  }
+  async settlementRevision(hotelId: bigint, folioId: bigint) {
+    const where = { hotelId, folioId };
+    const items = await this.db.folioItem.aggregate({ where, _count: true, _max: { id: true } });
+    const payments = await this.db.payment.aggregate({ where, _count: true, _max: { id: true } });
+    const audit = await this.db.billingAuditLog.aggregate({
+      where: { hotelId, entityId: folioId, action: 'TERMINAL_FOLIO_SETTLED' },
+      _max: { id: true },
+    });
+    return {
+      itemCount: items._count,
+      lastItem: items._max.id?.toString() ?? null,
+      paymentCount: payments._count,
+      lastPayment: payments._max.id?.toString() ?? null,
+      lastSettlement: audit._max.id?.toString() ?? null,
+    };
   }
   createPayment(data: Prisma.PaymentUncheckedCreateInput) {
     return this.db.payment.create({ data });
@@ -222,6 +312,12 @@ export class PrismaBillingRepository {
     return {
       items: await this.db.payment.findMany({
         where,
+        include: {
+          refunds: {
+            where: { status: { in: ['CONFIRMED', 'PENDING'] } },
+            select: { amount: true },
+          },
+        },
         orderBy: { id: 'asc' },
         skip: (query.page - 1) * query.limit,
         take: query.limit,

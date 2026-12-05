@@ -17,12 +17,14 @@ import {
   createOrderBody,
   createServiceBody,
   emptyBody,
+  folioSummariesQuery,
   idempotencyKey,
   ledgerQuery,
   orderQuery,
   paymentBody,
   refundBody,
   serviceQuery,
+  terminalSettlementBody,
   updateServiceBody,
 } from './billing.schema.js';
 
@@ -89,6 +91,7 @@ export function billingRoutes(service: BillingService, auth: AuthService, env: E
   add('get', '/reservations/:reservationId/folio', 'read', c.reservationFolio, {
     params: reservationParams,
   });
+  add('get', '/folios/summaries', 'read', c.folioSummaries, { query: folioSummariesQuery });
   add('get', '/folios/:id', 'read', c.folio, { params: idParams });
   add('get', '/folios/:id/items', 'read', c.items, { params: idParams, query: ledgerQuery });
   add('post', '/folios/:id/adjustments', 'settle', c.adjust, {
@@ -97,6 +100,12 @@ export function billingRoutes(service: BillingService, auth: AuthService, env: E
     key: true,
   });
   add('post', '/folios/:id/close', 'settle', c.close, { params: idParams });
+  add('get', '/folios/:id/terminal-settlement', 'read', c.terminalSettlement, { params: idParams });
+  add('post', '/folios/:id/terminal-settlement', 'settle', c.settleTerminal, {
+    params: idParams,
+    body: terminalSettlementBody,
+    key: true,
+  });
   const folioParams = z.object({ folioId: idSchema }).strict();
   add('post', '/folios/:folioId/payments', 'pay', c.pay, {
     params: folioParams,

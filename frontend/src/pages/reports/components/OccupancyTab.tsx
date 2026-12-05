@@ -1,0 +1,354 @@
+import React, { useMemo } from 'react';
+import {
+  Row,
+  Col,
+  Card,
+  Typography,
+  Space,
+  Tag,
+  Table,
+  Spin,
+  Statistic,
+  Alert,
+  Select,
+  Button,
+  Grid,
+} from 'antd';
+import type { ColumnsType } from 'antd/es/table';
+import { LineChartOutlined } from '@ant-design/icons';
+import dayjs from 'dayjs';
+import { useQuery } from '@tanstack/react-query';
+import { reportsApi } from '../../../api/reports.api.ts';
+import { roomTypesApi } from '../../../api/rooms.api.ts';
+import { ReportTrendChart } from '../../../components/charts/ReportTrendChart.tsx';
+import type { OccupancySeriesItem } from '../../../types/reports.types.ts';
+import { formatVnd } from '../reports.utils.ts';
+
+const { Text } = Typography;
+
+const formatNightCount = (val: number) => `${Math.round(val).toLocaleString('vi-VN')} đêm`;
+const formatPercent = (value: number) => `${value.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`;
+const occupancySeries = [
+  { dataKey: 'occupancyRate', label: 'Tỷ lệ lấp đầy', color: '#1b4d3e' },
+] as const;
+
+export interface OccupancyTabProps {
+  startDateStr: string;
+  endDateStr: string;
+  groupBy: 'day' | 'month';
+  userRole?: string;
+  selectedRoomTypeId?: string;
+  onSelectedRoomTypeIdChange: (val?: string) => void;
+  dateRange: [dayjs.Dayjs, dayjs.Dayjs];
+  hotelDate: string;
+  onDateRangeChange: (range: [dayjs.Dayjs, dayjs.Dayjs]) => void;
+}
+
+export const OccupancyTab: React.FC<OccupancyTabProps> = React.memo(({
+  startDateStr,
+  endDateStr,
+  groupBy,
+  userRole,
+  selectedRoomTypeId,
+  onSelectedRoomTypeIdChange,
+  dateRange,
+  hotelDate,
+  onDateRangeChange,
+}) => {
+  const screens = Grid.useBreakpoint();
+
+  const {
+    data: occupancyRes,
+    isLoading: isLoadingOccupancy,
+    error: occupancyError,
+  } = useQuery({
+    queryKey: ['report-occupancy', startDateStr, endDateStr, groupBy, selectedRoomTypeId],
+    queryFn: () =>
+      reportsApi.getOccupancy({
+        startDate: startDateStr,
+        endDate: endDateStr,
+        groupBy,
+        roomTypeId: selectedRoomTypeId,
+      }),
+    staleTime: 60000,
+  });
+
+  const { data: roomTypes = [] } = useQuery({
+    queryKey: ['roomTypes', 'lookup'],
+    queryFn: ({ signal }) => roomTypesApi.getLookup(signal),
+    staleTime: 120000,
+  });
+
+  const occ = occupancyRes?.data;
+  const summary = occ?.summary;
+  const isReceptionist = userRole === 'RECEPTIONIST';
+
+  const metrics = summary?.unclosedDays ? occ?.closedSummary : summary;
+  const displayOccupancyRate = metrics?.occupancyRate;
+  const displayAdr = metrics?.operationalAdr;
+  const displayRevpar = metrics?.operationalRevpar;
+
+  const columns: ColumnsType<OccupancySeriesItem> = useMemo(() => [
+    {
+      title: 'Mốc thời gian',
+      dataIndex: 'date',
+      key: 'date',
+      fixed: 'left',
+      render: (d) => <Text strong>{d}</Text>,
+    },
+    {
+      title: 'Tổng phòng-đêm',
+      dataIndex: 'totalRoomNights',
+      key: 'totalRoomNights',
+      align: 'center',
+    },
+    {
+      title: 'Có thể bán',
+      dataIndex: 'sellableRoomNights',
+      key: 'sellableRoomNights',
+      align: 'center',
+    },
+    {
+      title: 'Có khách lưu trú',
+      dataIndex: 'occupiedRoomNights',
+      key: 'occupiedRoomNights',
+      align: 'center',
+      render: (val) => (val !== null && val !== undefined ? val : <Text type="secondary">-</Text>),
+    },
+    {
+      title: 'Tỷ lệ lấp đầy',
+      dataIndex: 'occupancyRate',
+      key: 'occupancyRate',
+      align: 'center',
+      render: (val) => {
+        if (val === null || val === undefined) {
+          return <Tag color="default">Chưa chốt</Tag>;
+        }
+        const color = val >= 75 ? 'green' : val >= 50 ? 'blue' : 'orange';
+        return <Tag color={color} style={{ fontWeight: 600 }}>{val}%</Tag>;
+      },
+    },
+    ...(!isReceptionist
+      ? [
+          {
+            title: 'Giá bình quân (ADR)',
+            dataIndex: 'operationalAdr',
+            key: 'operationalAdr',
+            align: 'right' as const,
+            render: (val: string | null | undefined) => (
+              <Text>{val ? formatVnd(val) : <Text type="secondary">-</Text>}</Text>
+            ),
+          },
+          {
+            title: 'Doanh thu phòng (RevPAR)',
+            dataIndex: 'operationalRevpar',
+            key: 'operationalRevpar',
+            align: 'right' as const,
+            render: (val: string | null | undefined) => (
+              <Text strong style={{ color: '#1b4d3e' }}>
+                {val ? formatVnd(val) : <Text type="secondary">-</Text>}
+              </Text>
+            ),
+          },
+        ]
+      : []),
+    {
+      title: 'Chặn bảo trì (đêm)',
+      dataIndex: 'maintenanceBlockedRoomNights',
+      key: 'maintenanceBlockedRoomNights',
+      align: 'center',
+      render: (val) => (val > 0 ? <Tag color="volcano">{val}</Tag> : <Text type="secondary">0</Text>),
+    },
+  ], [isReceptionist]);
+
+  return (
+    <Spin spinning={isLoadingOccupancy}>
+      {occupancyError && (
+        <Alert
+          type="error"
+          title="Không thể tải báo cáo công suất phòng"
+          showIcon
+          style={{ marginBottom: 16 }}
+        />
+      )}
+
+      {isReceptionist && (
+        <Alert
+          type="info"
+          title="Lưu ý quyền hạn"
+          description="Tài khoản Lễ tân được xem công suất phòng và các chỉ số buồng phòng, nhưng các chỉ số tài chính (ADR, RevPAR, Doanh số bán phòng) được ẩn theo chính sách bảo mật nội bộ."
+          showIcon
+          style={{ marginBottom: 16 }}
+        />
+      )}
+
+      {summary?.unclosedDays && summary.unclosedDays > 0 ? (
+        <Alert
+          type="warning"
+          title={`Có ${summary.unclosedDays} ngày trong kỳ chưa hoàn tất chốt đêm (Night Audit - ngày hôm nay đang diễn ra)`}
+          description={
+            <Space orientation="vertical" style={{ width: '100%', marginTop: 4 }}>
+              <Text>
+                Thẻ tổng quan phản ánh số liệu từ {occ?.closedSummary?.closedDays ?? 0} ngày đã chốt đêm trong kỳ.
+              </Text>
+              <Button
+                size="small"
+                type="primary"
+                ghost
+                disabled={startDateStr >= hotelDate}
+                onClick={() => onDateRangeChange([dateRange[0], dayjs(hotelDate)])}
+              >
+                Chỉ xem các đêm đã hoàn tất chốt đêm
+              </Button>
+            </Space>
+          }
+          showIcon
+          style={{ marginBottom: 16 }}
+        />
+      ) : null}
+
+      {/* Room Type Filter */}
+      <div style={{ display: 'flex', alignItems: 'center', marginBottom: 16 }}>
+        <Space>
+          <Text strong>Hạng phòng:</Text>
+          <Select
+            style={{ width: 220 }}
+            placeholder="Tất cả hạng phòng"
+            allowClear
+            value={selectedRoomTypeId}
+            onChange={(val) => onSelectedRoomTypeIdChange(val)}
+            options={[
+              { value: '', label: 'Tất cả hạng phòng' },
+              ...roomTypes.map((rt) => ({ value: rt.id, label: `${rt.name} (${rt.code})` })),
+            ]}
+          />
+        </Space>
+      </div>
+
+      {/* Occupancy KPI Cards */}
+      <Row gutter={[16, 16]} className="pms-kpi-row" style={{ marginBottom: 20 }}>
+        <Col xs={24} sm={12} lg={6}>
+          <Card
+            className="pms-kpi-card"
+            style={{ borderRadius: 8, height: '100%', borderLeft: '4px solid #1b4d3e' }}
+            styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
+          >
+            <Statistic
+              title={<Text strong style={{ color: '#595959' }}>Tỷ lệ lấp đầy (Occupancy)</Text>}
+              value={
+                displayOccupancyRate !== null && displayOccupancyRate !== undefined
+                  ? `${displayOccupancyRate}%`
+                  : 'Chưa đủ dữ liệu'
+              }
+              styles={{ content: { color: '#1b4d3e', fontWeight: 600, fontSize: 20 } }}
+            />
+            <Text type="secondary" style={{ fontSize: 12, marginTop: 4 }}>
+              {metrics?.occupiedRoomNights ?? '—'} / {metrics?.sellableRoomNights ?? '—'} phòng-đêm
+            </Text>
+          </Card>
+        </Col>
+        {!isReceptionist && (
+          <>
+            <Col xs={24} sm={12} lg={6}>
+              <Card
+                className="pms-kpi-card"
+                style={{ borderRadius: 8, height: '100%', borderLeft: '4px solid #1890ff' }}
+                styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
+              >
+                <Statistic
+                  title={<Text strong style={{ color: '#595959' }}>Giá phòng bình quân (ADR)</Text>}
+                  value={displayAdr ? formatVnd(displayAdr) : 'Chưa đủ dữ liệu'}
+                  styles={{ content: { color: '#1890ff', fontWeight: 600, fontSize: 20 } }}
+                />
+                <Text type="secondary" style={{ fontSize: 12, marginTop: 4 }}>
+                  Doanh thu bình quân / phòng có khách
+                </Text>
+              </Card>
+            </Col>
+            <Col xs={24} sm={12} lg={6}>
+              <Card
+                className="pms-kpi-card"
+                style={{ borderRadius: 8, height: '100%', borderLeft: '4px solid #52c41a' }}
+                styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
+              >
+                <Statistic
+                  title={<Text strong style={{ color: '#595959' }}>Doanh thu trên phòng sẵn có (RevPAR)</Text>}
+                  value={displayRevpar ? formatVnd(displayRevpar) : 'Chưa đủ dữ liệu'}
+                  styles={{ content: { color: '#52c41a', fontWeight: 600, fontSize: 20 } }}
+                />
+                <Text type="secondary" style={{ fontSize: 12, marginTop: 4 }}>
+                  Doanh thu bình quân / tổng phòng có thể bán
+                </Text>
+              </Card>
+            </Col>
+          </>
+        )}
+        <Col xs={24} sm={12} lg={isReceptionist ? 12 : 6}>
+          <Card
+            className="pms-kpi-card"
+            style={{ borderRadius: 8, height: '100%', borderLeft: '4px solid #faad14' }}
+            styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
+          >
+            <Statistic
+              title={<Text strong style={{ color: '#595959' }}>Phòng bảo trì / OOS</Text>}
+              value={metrics?.maintenanceBlockedRoomNights ?? '—'}
+              styles={{ content: { color: '#d46b08', fontWeight: 600, fontSize: 20 } }}
+            />
+            <Text type="secondary" style={{ fontSize: 12, marginTop: 4 }}>
+              Số phòng-đêm bị chặn do bảo trì sửa chữa
+            </Text>
+          </Card>
+        </Col>
+      </Row>
+
+      {/* Occupancy Chart */}
+      <Card
+        title={
+          <Space wrap size={6}>
+            <LineChartOutlined style={{ color: '#1b4d3e' }} />
+            <Text strong style={{ fontSize: screens.xs ? 13 : 14 }}>
+              Tỷ lệ lấp đầy theo thời gian
+            </Text>
+          </Space>
+        }
+        size="small"
+        style={{ marginBottom: 20, borderRadius: 8 }}
+      >
+        <ReportTrendChart
+          label="Tỷ lệ lấp đầy theo thời gian"
+          data={occ?.series ?? []}
+          groupBy={groupBy}
+          series={occupancySeries}
+          domain={[0, 100]}
+          formatTick={formatPercent}
+          describePoint={(point) => [
+            {
+              label: 'Tỷ lệ lấp đầy',
+              value: point.occupancyRate == null ? 'Chưa đủ dữ liệu' : formatPercent(point.occupancyRate),
+            },
+            {
+              label: 'Phòng-đêm có khách',
+              value: point.occupiedRoomNights == null ? '—' : formatNightCount(point.occupiedRoomNights),
+            },
+            { label: 'Phòng-đêm sẵn bán', value: formatNightCount(point.sellableRoomNights) },
+          ]}
+        />
+      </Card>
+
+      <Card
+        title={`Chi tiết chuỗi công suất phòng (${groupBy === 'day' ? 'Theo ngày' : 'Theo tháng'})`}
+        size="small"
+        style={{ borderRadius: 8 }}
+      >
+        <Table
+          columns={columns}
+          dataSource={occ?.series || []}
+          rowKey="date"
+          pagination={{ pageSize: 15 }}
+          scroll={{ x: 900 }}
+          size="middle"
+        />
+      </Card>
+    </Spin>
+  );
+});

@@ -35,7 +35,12 @@ const roomInput = {
 };
 const summaryFields = {
   id,
-  confirmationCode: { type: 'string', maxLength: 32 },
+  confirmationCode: {
+    type: 'string',
+    maxLength: 32,
+    description:
+      'New bookings use INN- plus 12 uppercase hex characters (16 total); legacy codes remain readable.',
+  },
   status,
   bookerGuest: identity,
   checkInDate: date,
@@ -49,7 +54,7 @@ const summaryFields = {
 };
 const summaryExample = {
   id: '101',
-  confirmationCode: 'INN-A7DC158049FA43FC102B1240F001',
+  confirmationCode: 'INN-A7DC158049FA',
   bookerGuest: { id: '12', fullName: 'Synthetic Guest' },
   checkInDate: '2026-10-20',
   checkOutDate: '2026-10-22',
@@ -102,6 +107,27 @@ export const reservationSchemas = {
       rooms: { type: 'array', minItems: 1, maxItems: 100, items: roomInput },
       bookingSource: source,
       notes: { type: 'string', nullable: true, maxLength: 5000 },
+      initialDeposit: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['amount', 'paymentMethod', 'confirmedReceived'],
+        properties: {
+          amount: {
+            type: 'string',
+            pattern: '^(0|[1-9][0-9]{0,15})(\\.0{1,2})?$',
+            description: 'Positive whole VND, capped by confirmed folio room charges.',
+          },
+          paymentMethod: { type: 'string', enum: ['CASH', 'BANK_TRANSFER'] },
+          referenceNumber: {
+            type: 'string',
+            nullable: true,
+            minLength: 1,
+            maxLength: 100,
+            description: 'Required for a confirmed bank transfer.',
+          },
+          confirmedReceived: { type: 'boolean', enum: [true] },
+        },
+      },
     },
     description:
       'adults/children are PER ROOM. Each roomTypeId must occur once. Total rooms limited by RESERVATION_MAX_ROOMS (default 20). No roomId, hotelId, status, price or creator fields allowed.',
@@ -122,6 +148,16 @@ export const reservationSchemas = {
     required: [...Object.keys(summaryFields), 'createdBy', 'updatedAt', 'rooms', 'cancellation'],
     properties: {
       ...summaryFields,
+      folioId: {
+        ...id,
+        nullable: true,
+        description: 'Creation response: folio opened for initialDeposit, otherwise null.',
+      },
+      initialPaymentId: {
+        ...id,
+        nullable: true,
+        description: 'Creation response: recorded deposit, otherwise null.',
+      },
       createdBy: identity,
       updatedAt: timestamp,
       notes: { type: 'string', nullable: true, description: 'Omitted for ACCOUNTANT.' },
@@ -300,6 +336,8 @@ export const reservationPaths = {
           'Guest name contains; front desk roles only',
         ),
         query('status', status, 'Reservation status'),
+        query('eligibleForService', { type: 'string', enum: ['true'] }, 'Only in-house reservations with a checked-in stay'),
+        query('lookup', { type: 'string', minLength: 1, maxLength: 100 }, 'Confirmation code or guest name contains; front desk roles only'),
         query('checkInDate', date, 'Exact check-in date'),
         query('checkOutDate', date, 'Exact check-out date'),
         query('bookingSource', source, 'Booking channel'),
@@ -344,9 +382,24 @@ export const reservationPaths = {
       ...operation(
         'Create a confirmed multi-room reservation',
         write,
-        'One transaction locks hotel capacity, validates scoped active guest/types, checks each night, snapshots Decimal prices and confirms all rooms. No temporary hold. Max rooms 20 and nights 30 by default (server configuration). Capacity or partial-write failures roll back the entire reservation. Hotel and actor IDs come from server context; supplied guest/type IDs are checked within that hotel. No physical assignment, tax, discounts or payments. A retried POST is a new booking; creation has no idempotency key.',
+        'One hotel-locked transaction validates capacity, snapshots prices and creates the reservation. Optional initialDeposit opens one folio and records actual DEPOSIT in the same transaction; any failure rolls everything back. Without deposit no folio is created. Idempotency-Key is required with initialDeposit and optional for legacy clients without it; same key/payload replays the original result, changed payload conflicts. Amounts use existing whole-VND per-night folio rounding. Tenant and actor come from authentication. No physical assignment, tax or discounts.',
       ),
-      parameters: [csrf],
+      parameters: [
+        csrf,
+        {
+          in: 'header',
+          name: 'Idempotency-Key',
+          required: false,
+          description:
+            'Required with initialDeposit. Send the same key and payload after timeouts; recommended for every creation.',
+          schema: {
+            type: 'string',
+            minLength: 8,
+            maxLength: 128,
+            pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$',
+          },
+        },
+      ],
       requestBody: {
         required: true,
         content: json(ref('CreateReservation'), {
@@ -392,6 +445,31 @@ export const reservationPaths = {
             properties: { id, status: { type: 'string', enum: ['CANCELLED'] } },
           },
           { id: '101', status: 'CANCELLED' },
+        ),
+        ...errors,
+      },
+    },
+  },
+  '/reservations/{id}/no-show': {
+    post: {
+      ...operation(
+        'Mark a confirmed reservation as no-show',
+        write,
+        'CONFIRMED -> NO_SHOW only. Repeating no-show returns 200 with original audit information retained. PARTIALLY_CHECKED_IN/CHECKED_IN/CHECKED_OUT/CANCELLED return 409. Inventory is released exactly once in the same transaction — identical to cancel. Nightly snapshots are retained; refund policy belongs to Payments/Billing. No arbitrary status/date/room PATCH endpoint.',
+      ),
+      parameters: [idParam, csrf],
+      requestBody: {
+        required: true,
+        content: json(ref('CancelReservation'), { reason: 'Guest did not arrive' }),
+      },
+      responses: {
+        200: response(
+          {
+            type: 'object',
+            required: ['id', 'status'],
+            properties: { id, status: { type: 'string', enum: ['NO_SHOW'] } },
+          },
+          { id: '101', status: 'NO_SHOW' },
         ),
         ...errors,
       },

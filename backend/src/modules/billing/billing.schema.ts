@@ -14,6 +14,12 @@ export const positiveMoney = moneyInput.refine(
   'Amount must be positive',
 );
 export const reasonInput = z.string().trim().min(1).max(2000);
+export const folioSummariesQuery = z.object({
+  reservationIds: z.string().max(1049)
+    .transform((value) => value.split(','))
+    .pipe(z.array(idSchema).min(1).max(50))
+    .transform((ids) => [...new Set(ids)]),
+}).strict();
 export const idempotencyKey = z
   .string()
   .regex(
@@ -67,6 +73,7 @@ export const orderQuery = z
     reservationId: idSchema.optional(),
     stayId: idSchema.optional(),
     status: z.enum(['REQUESTED', 'COMPLETED', 'CANCELLED']).optional(),
+    search: paginationFields.search,
     sortBy: z.enum(['createdAt', 'id']).default('createdAt'),
     sortOrder: paginationFields.sortOrder,
   })
@@ -105,4 +112,12 @@ export const refundBody = z
   })
   .strict();
 export const cancelOrderBody = z.object({ reason: reasonInput }).strict();
+export const terminalSettlementBody = z
+  .object({
+    finalChargeAmount: moneyInput,
+    reason: reasonInput,
+    expectedRevision: z.string().regex(/^[a-f0-9]{64}$/),
+    confirmedReviewed: z.literal(true),
+  })
+  .strict();
 export const emptyBody = z.object({}).strict().default({});

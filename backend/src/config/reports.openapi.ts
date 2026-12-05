@@ -51,13 +51,22 @@ const financeBasis = obj({
   balance: text,
   recognition: text,
   cashPayments: text,
+  supplierCash: text,
+  netCashAfterSupplies: text,
 });
 const financialMetrics = {
-  ...amounts([...financialFields, 'netBilledCharges', 'netCashCollected', 'balanceMovement']),
+  ...amounts([
+    ...financialFields,
+    'netBilledCharges',
+    'netCashCollected',
+    'netSupplierPaid',
+    'netCashAfterSupplies',
+    'balanceMovement',
+  ]),
   ...counts(paymentCounts),
 };
 const paymentMetrics = {
-  ...amounts([...paymentFields, 'netCashCollected']),
+  ...amounts([...paymentFields, 'netCashCollected', 'netSupplierPaid', 'netCashAfterSupplies']),
   ...counts(paymentCounts),
 };
 const occupancyMetrics = {
@@ -85,6 +94,9 @@ const occupancyMetrics = {
       'Occupied / estimated sellable room nights × 100; 2 decimals, null for zero denominator or incomplete occupancy.',
   },
 };
+const publicOccupancyFields = Object.keys(occupancyMetrics).filter(
+  (field) => !['roomSalesValue', 'operationalAdr', 'operationalRevpar'].includes(field),
+);
 const financialReport = (metrics: object) =>
   obj({
     ...common,
@@ -102,20 +114,11 @@ export const reportSchemas = {
   PaymentReport: financialReport(paymentMetrics),
   OccupancyReport: obj({
     ...common,
-    summary: obj(
-      occupancyMetrics,
-      Object.keys(occupancyMetrics).filter(
-        (f) => !['roomSalesValue', 'operationalAdr', 'operationalRevpar'].includes(f),
-      ),
-    ),
+    summary: obj(occupancyMetrics, publicOccupancyFields),
+    closedSummary: obj({ ...occupancyMetrics, closedDays: integer }, [...publicOccupancyFields, 'closedDays']),
     series: {
       type: 'array',
-      items: obj({ date, ...occupancyMetrics }, [
-        'date',
-        ...Object.keys(occupancyMetrics).filter(
-          (f) => !['roomSalesValue', 'operationalAdr', 'operationalRevpar'].includes(f),
-        ),
-      ]),
+      items: obj({ date, ...occupancyMetrics }, ['date', ...publicOccupancyFields]),
     },
     filters: obj({ roomTypeId: { ...text, nullable: true } }),
     basis: text,
@@ -210,6 +213,61 @@ export const reportSchemas = {
     },
     [...Object.keys(common), 'snapshotAt'],
   ),
+  ProcurementReport: obj({
+    hotelId: text,
+    timezone: common.timezone,
+    currency: common.currency,
+    startDate: date,
+    endDate: date,
+    groupBy: common.groupBy,
+    generatedAt: timestamp,
+    summary: obj({
+      totalExpense: amount,
+      receiptCount: integer,
+      averageReceiptValue: amount,
+      distinctItemCount: integer,
+      topSupplier: obj({ id: text, name: text, totalAmount: amount }, [
+        'id',
+        'name',
+        'totalAmount',
+      ]),
+    }),
+    series: {
+      type: 'array',
+      items: obj({ date, totalExpense: amount, receiptCount: integer }),
+    },
+    byCategory: {
+      type: 'array',
+      items: obj({
+        categoryId: text,
+        categoryName: text,
+        totalAmount: amount,
+        percentage: { type: 'number', minimum: 0, maximum: 100 },
+      }),
+    },
+    bySupplier: {
+      type: 'array',
+      items: obj({
+        supplierId: text,
+        supplierName: text,
+        receiptCount: integer,
+        totalAmount: amount,
+        percentage: { type: 'number', minimum: 0, maximum: 100 },
+      }),
+    },
+    topItems: {
+      type: 'array',
+      items: obj({
+        itemId: text,
+        sku: text,
+        name: text,
+        categoryName: text,
+        unit: text,
+        totalQuantity: amount,
+        totalAmount: amount,
+      }),
+    },
+  }),
 };
 
 const param = (name: string, schema: object, required = false, description = '') => ({
@@ -276,7 +334,10 @@ const exampleCommon = {
 const zero = (fields: readonly string[], value: string | number) =>
   Object.fromEntries(fields.map((f) => [f, value]));
 const emptyPayments = {
-  ...zero([...paymentFields, 'netCashCollected'], '0.00'),
+  ...zero(
+    [...paymentFields, 'netCashCollected', 'netSupplierPaid', 'netCashAfterSupplies'],
+    '0.00',
+  ),
   ...zero(paymentCounts, 0),
 };
 const emptyBalance = {
@@ -306,6 +367,8 @@ const exampleFinance = (charges: boolean) => {
       balance: 'ALL_LEDGER_ACTIVITY_BEFORE_CUTOFF',
       recognition: 'NOT_ACCOUNTING_RECOGNIZED_REVENUE',
       cashPayments: 'CONFIRMED_PAYMENTS_AND_DEPOSITS_BEFORE_REFUNDS',
+      supplierCash: 'SUPPLIER_PAYMENT_PAID_AT_AND_REVERSAL_REVERSED_AT',
+      netCashAfterSupplies: 'CUSTOMER_NET_CASH_MINUS_NET_SUPPLIER_DISBURSEMENTS',
     },
   };
 };
@@ -357,6 +420,29 @@ const occupancyExample = {
 };
 const reservationExample = zero(reservationFields, 0);
 export const reportPaths = {
+  '/reports/config': {
+    get: {
+      tags: ['Reports'],
+      summary: 'Get the maximum report period',
+      security: [{ bearerAuth: [] }],
+      parameters: [],
+      responses: {
+        200: {
+          description: 'Report configuration',
+          content: {
+            'application/json': {
+              schema: obj({
+                success: { type: 'boolean', enum: [true] },
+                message: text,
+                data: obj({ maxDays: { type: 'integer', minimum: 1, maximum: 366 } }),
+              }),
+            },
+          },
+        },
+        ...errors,
+      },
+    },
+  },
   '/reports/dashboard': get(
     'dashboard',
     'DashboardReport',
@@ -390,7 +476,7 @@ export const reportPaths = {
     'payments',
     'PaymentReport',
     'Payment and refund statistics',
-    'CONFIRMED only. Payment count excludes deposits/refunds, which have separate counts. Cash/bank totals include payments + deposits, before refunds. Net Cash Collected = payments + deposits − refunds. Balance is cumulative, unfiltered by paymentMethod.',
+    'CONFIRMED only. Payment count excludes deposits/refunds, which have separate counts. Cash/bank totals include payments + deposits, before refunds. Net Cash Collected = payments + deposits − refunds. Net Supplier Paid = supplier disbursements − reversals. Net Cash After Supplies = Net Cash Collected − Net Supplier Paid; excludes other operating expenses and is not profit. Balance is cumulative, unfiltered by paymentMethod.',
     [...periodParams, method],
     exampleFinance(false),
   ),
@@ -403,6 +489,7 @@ export const reportPaths = {
     {
       ...exampleCommon,
       summary: occupancyExample,
+      closedSummary: { ...occupancyExample, closedDays: 1 },
       series: [{ date: '2026-10-01', ...occupancyExample }],
       filters: { roomTypeId: null },
       basis: 'OPERATIONAL_NIGHT_END_SNAPSHOT_WITH_ESTIMATED_CAPACITY',
@@ -479,6 +566,71 @@ export const reportPaths = {
       summary: emptyBalance,
       items: [],
       pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
+    },
+  ),
+  '/reports/procurement': get(
+    'procurement',
+    'ProcurementReport',
+    'Procurement expense summary',
+    'Total purchase costs from stock receipts, aggregated by category, supplier, and top items. Charts/groups by category, supplier share, and top 10 highest-cost items. startDate inclusive, endDate exclusive hotel-local dates. Optional supplierId or categoryId filters refine all sections. Summary includes total expense, receipt count, average receipt value, distinct material SKUs purchased and top supplier. Percentages use exact Money arithmetic rounded to 2 decimal places.',
+    [
+      ...periodParams,
+      param(
+        'supplierId',
+        { ...text, pattern: '^[1-9]\\d{0,19}$' },
+        false,
+        'Filter by supplier; applies to series, category breakdown and top items.',
+      ),
+      param(
+        'categoryId',
+        { ...text, pattern: '^[1-9]\\d{0,19}$' },
+        false,
+        'Filter by inventory category; applies to series and supplier breakdown.',
+      ),
+    ],
+    {
+      ...exampleCommon,
+      hotelId: '1',
+      summary: {
+        totalExpense: '45200000.00',
+        receiptCount: 12,
+        averageReceiptValue: '3766666.67',
+        distinctItemCount: 1450,
+        topSupplier: {
+          id: '5',
+          name: 'Công ty TNHH Cung Ứng Khách Sạn Việt',
+          totalAmount: '24000000.00',
+        },
+      },
+      series: [{ date: '2026-10-01', totalExpense: '5000000.00', receiptCount: 1 }],
+      byCategory: [
+        {
+          categoryId: '1',
+          categoryName: 'Đồ dùng Buồng phòng',
+          totalAmount: '22000000.00',
+          percentage: 48.67,
+        },
+      ],
+      bySupplier: [
+        {
+          supplierId: '5',
+          supplierName: 'Công ty TNHH Cung Ứng Khách Sạn Việt',
+          receiptCount: 6,
+          totalAmount: '24000000.00',
+          percentage: 53.1,
+        },
+      ],
+      topItems: [
+        {
+          itemId: '10',
+          sku: 'LIN-TWL-01',
+          name: 'Khăn tắm cao cấp',
+          categoryName: 'Đồ dùng Buồng phòng',
+          unit: 'Cái',
+          totalQuantity: 200,
+          totalAmount: '16000000.00',
+        },
+      ],
     },
   ),
   '/reports/export': {

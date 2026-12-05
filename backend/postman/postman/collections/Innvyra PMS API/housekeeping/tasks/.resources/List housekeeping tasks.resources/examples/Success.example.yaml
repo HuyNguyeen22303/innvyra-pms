@@ -1,0 +1,315 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/housekeeping/tasks?page=1&limit=20&sortOrder=asc&status=CANCELLED&priority=HIGH&roomId=301&assignedTo=301&taskType=TURNOVER_CLEANING&floorNumber=6657&sortBy=createdAt"
+  method: GET
+  headers:
+    - key: Accept
+      value: application/json
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+  queryParams:
+    page: "1"
+    limit: "20"
+    sortOrder: asc
+    status: CANCELLED
+    priority: HIGH
+    roomId: "301"
+    assignedTo: "301"
+    taskType: TURNOVER_CLEANING
+    floorNumber: "6657"
+    sortBy: createdAt
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": true,
+        "message": "string",
+        "data": {
+          "items": [
+            {
+              "id": "301",
+              "hotelId": "301",
+              "roomId": "301",
+              "createdAt": "1967-04-13T09:59:52.632Z",
+              "updatedAt": "1973-08-25T06:28:53.294Z",
+              "room": {
+                "id": "301",
+                "roomNumber": "string",
+                "floorNumber": 1289,
+                "roomTypeId": "301",
+                "physicalStatus": "ACTIVE",
+                "housekeepingStatus": "INSPECTION",
+                "isActive": false
+              },
+              "taskType": "TURNOVER_CLEANING",
+              "status": "IN_PROGRESS",
+              "priority": "LOW",
+              "assignedTo": "301",
+              "createdBy": "301",
+              "notes": "string",
+              "startedAt": "1974-06-17T14:14:41.045Z",
+              "completedAt": "2014-10-07T17:19:09.204Z",
+              "inspectedAt": "2005-04-16T00:00:58.128Z",
+              "inspectedBy": "301"
+            },
+            {
+              "id": "301",
+              "hotelId": "301",
+              "roomId": "301",
+              "createdAt": "2011-06-10T21:13:46.792Z",
+              "updatedAt": "1949-04-22T04:44:56.533Z",
+              "room": {
+                "id": "301",
+                "roomNumber": "string",
+                "floorNumber": 6904,
+                "roomTypeId": "301",
+                "physicalStatus": "ACTIVE",
+                "housekeepingStatus": "INSPECTION",
+                "isActive": true
+              },
+              "taskType": "TURNOVER_CLEANING",
+              "status": "CANCELLED",
+              "priority": "URGENT",
+              "assignedTo": "301",
+              "createdBy": "301",
+              "notes": "string",
+              "startedAt": "1970-10-24T18:56:35.549Z",
+              "completedAt": "1948-01-21T03:51:04.548Z",
+              "inspectedAt": "2025-03-20T09:00:31.361Z",
+              "inspectedBy": "301"
+            }
+          ],
+          "pagination": {
+            "page": 4763,
+            "limit": 9661,
+            "total": 5783,
+            "totalPages": 6696
+          }
+        }
+      }
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,19}$",
+                      "example": "301",
+                      "description": "Unsigned BIGINT decimal string, maximum 18446744073709551615"
+                    },
+                    "hotelId": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,19}$",
+                      "example": "301",
+                      "description": "Unsigned BIGINT decimal string, maximum 18446744073709551615"
+                    },
+                    "roomId": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,19}$",
+                      "example": "301",
+                      "description": "Unsigned BIGINT decimal string, maximum 18446744073709551615"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "room": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,19}$",
+                          "example": "301",
+                          "description": "Unsigned BIGINT decimal string, maximum 18446744073709551615"
+                        },
+                        "roomNumber": {
+                          "type": "string"
+                        },
+                        "floorNumber": {
+                          "type": "integer"
+                        },
+                        "roomTypeId": {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,19}$",
+                          "example": "301",
+                          "description": "Unsigned BIGINT decimal string, maximum 18446744073709551615"
+                        },
+                        "physicalStatus": {
+                          "type": "string",
+                          "enum": [
+                            "ACTIVE",
+                            "MAINTENANCE",
+                            "OUT_OF_SERVICE"
+                          ]
+                        },
+                        "housekeepingStatus": {
+                          "type": "string",
+                          "enum": [
+                            "DIRTY",
+                            "CLEANING",
+                            "INSPECTION",
+                            "READY"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "roomNumber",
+                        "floorNumber",
+                        "roomTypeId",
+                        "physicalStatus",
+                        "housekeepingStatus",
+                        "isActive"
+                      ]
+                    },
+                    "taskType": {
+                      "type": "string",
+                      "enum": [
+                        "TURNOVER_CLEANING"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "PENDING",
+                        "IN_PROGRESS",
+                        "AWAITING_INSPECTION",
+                        "COMPLETED",
+                        "CANCELLED"
+                      ]
+                    },
+                    "priority": {
+                      "type": "string",
+                      "enum": [
+                        "LOW",
+                        "NORMAL",
+                        "HIGH",
+                        "URGENT"
+                      ]
+                    },
+                    "assignedTo": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,19}$",
+                      "example": "301",
+                      "description": "Unsigned BIGINT decimal string, maximum 18446744073709551615"
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,19}$",
+                      "example": "301",
+                      "description": "Unsigned BIGINT decimal string, maximum 18446744073709551615"
+                    },
+                    "notes": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "startedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "completedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "inspectedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "inspectedBy": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,19}$",
+                      "example": "301",
+                      "description": "Unsigned BIGINT decimal string, maximum 18446744073709551615"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "hotelId",
+                    "roomId",
+                    "createdAt",
+                    "updatedAt",
+                    "room",
+                    "taskType",
+                    "status",
+                    "priority",
+                    "assignedTo",
+                    "createdBy",
+                    "notes",
+                    "startedAt",
+                    "completedAt",
+                    "inspectedAt",
+                    "inspectedBy"
+                  ]
+                }
+              },
+              "pagination": {
+                "type": "object",
+                "properties": {
+                  "page": {
+                    "type": "integer"
+                  },
+                  "limit": {
+                    "type": "integer"
+                  },
+                  "total": {
+                    "type": "integer"
+                  },
+                  "totalPages": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "page",
+                  "limit",
+                  "total",
+                  "totalPages"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "pagination"
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data"
+        ]
+      }
+order: 1000

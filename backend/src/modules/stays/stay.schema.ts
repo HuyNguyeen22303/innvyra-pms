@@ -23,12 +23,17 @@ export const stayListQuery = z
   .object({
     page: paginationFields.page,
     limit: paginationFields.limit,
+    includeStatusCounts: paginationFields.isActive,
     status: z.enum(['CHECKED_IN', 'CHECKED_OUT']).optional(),
+    reservationId: idSchema.optional(),
     roomId: idSchema.optional(),
     roomNumber: z.string().trim().min(1).max(20).optional(),
     checkInDate: dateOnly.optional(),
     checkOutDate: dateOnly.optional(),
-    search: z.string().trim().min(1).max(32).optional(),
+    scheduledCheckOutDate: dateOnly.optional(),
+    // Guests can be looked up by name here, so the cap must fit a full name
+    // with its middle names, not just a 32 char confirmation code.
+    search: z.string().trim().min(1).max(100).optional(),
     sortBy: z
       .enum(['actualCheckinAt', 'actualCheckoutAt', 'createdAt', 'id'])
       .default('actualCheckinAt'),

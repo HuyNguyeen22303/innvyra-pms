@@ -7,6 +7,20 @@ import {
   paginationFields,
 } from '../../shared/validation/room-input.js';
 import { dateOnly } from './reservation.dates.js';
+import { paymentBody } from '../billing/billing.schema.js';
+
+export const initialDepositBody = z
+  .object({
+    amount: paymentBody.shape.amount,
+    paymentMethod: paymentBody.shape.paymentMethod,
+    referenceNumber: paymentBody.shape.referenceNumber.transform((value) => value ?? null),
+    confirmedReceived: paymentBody.shape.confirmedReceived,
+  })
+  .strict()
+  .refine(
+    (value) => value.paymentMethod !== 'BANK_TRANSFER' || !!value.referenceNumber,
+    'Bank transfers require a reference number',
+  );
 
 export const BOOKING_SOURCES = ['DIRECT', 'PHONE', 'EMAIL', 'WALK_IN', 'AGENT', 'OTHER'] as const;
 const dates = { checkInDate: dateOnly, checkOutDate: dateOnly };
@@ -32,6 +46,7 @@ export const createReservationBody = z
       .max(100),
     bookingSource: z.enum(BOOKING_SOURCES).default('DIRECT'),
     notes: z.string().trim().max(5000).nullable().optional(),
+    initialDeposit: initialDepositBody.optional(),
   })
   .strict()
   .refine(ordered, rangeError)
@@ -60,6 +75,8 @@ export const reservationListQuery = z
     search: z.string().trim().min(1).max(32).optional(),
     guestId: idSchema.optional(),
     guestSearch: z.string().trim().min(1).max(150).optional(),
+    eligibleForService: z.enum(['true']).optional(),
+    lookup: z.string().trim().min(1).max(100).optional(),
     status: z.enum(ReservationStatus).optional(),
     checkInDate: dateOnly.optional(),
     checkOutDate: dateOnly.optional(),
@@ -75,6 +92,11 @@ export const cancelReservationBody = z
   .strict();
 export const createReservationSchema = z.object({ body: createReservationBody, query: emptyQuery });
 export const cancelReservationSchema = z.object({
+  body: cancelReservationBody,
+  params: idParams,
+  query: emptyQuery,
+});
+export const noShowReservationSchema = z.object({
   body: cancelReservationBody,
   params: idParams,
   query: emptyQuery,

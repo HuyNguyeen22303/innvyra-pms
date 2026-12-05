@@ -24,6 +24,7 @@ export function maintenanceRoutes(
   const { router, add } = operationsRouter(auth, env),
     c = maintenanceController(tickets, blocks);
   add('get', '/tickets', operationsReaders, c.tickets, { query: ticketQuery });
+  add('get', '/tickets/stats', operationsReaders, c.ticketStats, { query: ticketQuery });
   add('get', '/tickets/:id', operationsReaders, c.ticket);
   add('post', '/tickets', operationsReaders, c.createTicket, { body: createTicketBody });
   add('patch', '/tickets/:id/assign', managers, c.assign, { body: assignBody });
@@ -32,6 +33,7 @@ export function maintenanceRoutes(
   add('post', '/tickets/:id/close', managers, c.close);
   add('post', '/tickets/:id/cancel', managers, c.cancelTicket, { body: reasonBody });
   add('get', '/blocks', operationsReaders, c.blocks, { query: blockQuery });
+  add('get', '/blocks/stats', operationsReaders, c.blockStats);
   add('get', '/blocks/:id', operationsReaders, c.block);
   add('post', '/blocks', managers, c.createBlock, { body: createBlockBody });
   add('post', '/blocks/:id/release', managers, c.release, { body: releaseBody });

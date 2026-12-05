@@ -15,6 +15,9 @@ export function maintenanceController(
     tickets: handle<object, TicketQuery>('Tickets retrieved', (s, { query }) =>
       tickets.list(s, query),
     ),
+    ticketStats: handle<object, TicketQuery>('Ticket stats retrieved', (s, { query }) =>
+      tickets.stats(s, query),
+    ),
     ticket: handle('Ticket retrieved', (s, { params }) => tickets.detail(s, BigInt(params.id!))),
     createTicket: handle<CreateTicketInput>(
       'Ticket reported',
@@ -37,6 +40,7 @@ export function maintenanceController(
       tickets.transition(s, BigInt(params.id!), 'cancel', body.reason),
     ),
     blocks: handle<object, BlockQuery>('Blocks retrieved', (s, { query }) => blocks.list(s, query)),
+    blockStats: handle('Block stats retrieved', (s) => blocks.stats(s)),
     block: handle('Block retrieved', (s, { params }) => blocks.detail(s, BigInt(params.id!))),
     createBlock: handle<CreateBlockInput>(
       'Block created',

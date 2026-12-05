@@ -189,11 +189,12 @@ describe.skipIf(!testUrl)(
             createdBy: staff.ADMIN,
             bookingSource: input.source ?? 'DIRECT',
             createdAt: input.created ?? d('2020-10-01T03:00:00Z'),
-            ...(status === 'CANCELLED'
+            ...(status === 'CANCELLED' || status === 'NO_SHOW'
               ? {
                   cancelledAt: d('2020-10-02T03:00:00Z'),
                   cancelledBy: staff.ADMIN,
-                  cancellationReason: 'Synthetic cancellation',
+                  cancellationReason:
+                    status === 'NO_SHOW' ? 'Synthetic no-show' : 'Synthetic cancellation',
                 }
               : {}),
             rooms: {
@@ -992,8 +993,17 @@ describe.skipIf(!testUrl)(
       const occupancy = await get('occupancy', range, 'RECEPTIONIST');
       expect(occupancy.body.data.summary).not.toHaveProperty('roomSalesValue');
       expect(occupancy.body.data.series[0]).not.toHaveProperty('operationalAdr');
+      for (const field of ['roomSalesValue', 'operationalAdr', 'operationalRevpar']) {
+        expect(occupancy.body.data.closedSummary).not.toHaveProperty(field);
+      }
       expect((await get('reservations', range, 'RECEPTIONIST')).status).toBe(200);
       expect((await get('revenue', range, 'MANAGER')).status).toBe(200);
+    });
+    it('exposes the configured report period to authorized roles only', async () => {
+      expect((await request(app).get('/api/v1/reports/config')).status).toBe(401);
+      const response = await get('config', {}, 'HOUSEKEEPING');
+      expect(response.status).toBe(200);
+      expect(response.body.data).toEqual({ maxDays: testEnv.REPORT_MAX_DAYS });
     });
     it('limits housekeeping and technician to relevant departmental operations aggregates', async () => {
       const hk = await get('operations', range, 'HOUSEKEEPING');

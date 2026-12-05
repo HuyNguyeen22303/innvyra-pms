@@ -28,6 +28,9 @@ export function memoryReservations(hotelId = 9007199254740995n) {
     capacities.set(id, 3);
   }
   const repository: ReservationRepository = {
+    transactionBilling: () => {
+      throw new Error('Use MySQL fixtures for transactional billing');
+    },
     withHotelLock: async (_id, action) => action(repository),
     snapshot: async (action) => action(repository),
     hotel: async (id) => (id === hotelId ? { timezone: 'Asia/Ho_Chi_Minh' } : null),
@@ -57,6 +60,15 @@ export function memoryReservations(hotelId = 9007199254740995n) {
         stayDate: new Date(`${day}T00:00:00Z`),
         _count: { _all: count },
       }));
+    },
+    availableByRoomType: async (hid, ids, from, until) => {
+      const result = new Map<bigint, number>();
+      for (const id of ids) {
+        const capacity = await repository.capacity(hid, id);
+        const nights = await repository.occupied(hid, id, from, until);
+        result.set(id, Math.max(0, capacity - Math.max(0, ...nights.map((row) => row._count._all))));
+      }
+      return result;
     },
     findById: async (hid, id) => (records.get(id)?.hotelId === hid ? records.get(id)! : null),
     list: async (hid, query) => {
@@ -128,6 +140,20 @@ export function memoryReservations(hotelId = 9007199254740995n) {
       const updated: ReservationRecord = {
         ...record,
         status: 'CANCELLED',
+        cancelledAt: new Date(),
+        cancelledBy: actorId,
+        cancellationReason: reason,
+        canceller: { id: actorId, fullName: 'Staff' },
+      };
+      records.set(id, updated);
+      return updated;
+    },
+    noShow: async (hid, id, actorId, reason) => {
+      const record = records.get(id)!;
+      if (record.hotelId !== hid) throw new Error('Unscoped noShow');
+      const updated: ReservationRecord = {
+        ...record,
+        status: 'NO_SHOW',
         cancelledAt: new Date(),
         cancelledBy: actorId,
         cancellationReason: reason,

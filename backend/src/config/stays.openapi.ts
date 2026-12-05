@@ -78,6 +78,11 @@ export const staySchemas = {
     required: [...requiredSummary, 'reservation'],
     properties: {
       ...summary,
+      folioId: {
+        ...id,
+        description:
+          'Check-in response: the shared reservation folio ensured atomically with arrival.',
+      },
       reservation: {
         type: 'object',
         required: ['id', 'confirmationCode', 'status', 'checkInDate', 'checkOutDate'],
@@ -126,6 +131,14 @@ export const staySchemas = {
     required: ['items', 'pagination'],
     properties: {
       items: { type: 'array', items: ref('StaySummary') },
+      statusCounts: {
+        type: 'object',
+        required: ['CHECKED_IN', 'CHECKED_OUT'],
+        properties: {
+          CHECKED_IN: { type: 'integer', minimum: 0 },
+          CHECKED_OUT: { type: 'integer', minimum: 0 },
+        },
+      },
       pagination: {
         type: 'object',
         required: ['page', 'limit', 'total', 'totalPages'],
@@ -143,7 +156,7 @@ const example = {
   stayId: '501',
   reservationId: '101',
   reservationRoomId: '1001',
-  confirmationCode: 'INN-A7DC158049FA43FC102B1240F001',
+  confirmationCode: 'INN-A7DC158049FA',
   bookerGuest: { id: '12', fullName: 'Synthetic Guest' },
   room: { id: '301', roomNumber: '301', housekeepingStatus: 'READY' },
   roomType: { id: '2', code: 'DELUXE', name: 'Deluxe' },
@@ -237,10 +250,17 @@ export const stayPaths = {
           'Actual checkout hotel-local date',
         ),
         query(
-          'search',
-          { type: 'string', minLength: 1, maxLength: 32 },
-          'Confirmation code substring',
+          'scheduledCheckOutDate',
+          { type: 'string', format: 'date' },
+          'Scheduled checkout calendar date on the reservation',
         ),
+        query(
+          'search',
+          { type: 'string', minLength: 1, maxLength: 100 },
+          'Confirmation code or room-number substring. Guest-name search is available to front-desk roles.',
+        ),
+        query('includeStatusCounts', { type: 'boolean' }, 'Include counts by status for all stays matching the filters'),
+        query('reservationId', id, 'Exact reservation ID in the current hotel'),
         query(
           'sortBy',
           {
@@ -280,7 +300,7 @@ export const stayPaths = {
       ...base(true),
       summary: 'Check in one booked room',
       description:
-        'ADMIN, MANAGER, RECEPTIONIST. Booked hotel-local arrival date only, any time on that day; no early/late arrival override. Requires same-type ACTIVE and READY unoccupied room without conflicting assignment. Partial arrival sets PARTIALLY_CHECKED_IN; all arrived sets CHECKED_IN. Server timestamps and actor only. Atomic stay/occupancy/assignment; inventory and prices unchanged. Repeated arrival returns 409; no Idempotency-Key support.',
+        'ADMIN, MANAGER, RECEPTIONIST. Booked hotel-local arrival day only. Requires same-type ACTIVE, READY, unoccupied room without conflicting assignment. Atomically ensures one OPEN reservation folio, posts all booked nights once if new, and creates stay/occupancy/assignment. Reuses prepaid folios; CLOSED rejects arrival. Folio failure rolls back physical arrival. Partial arrival sets PARTIALLY_CHECKED_IN; all arrived sets CHECKED_IN. Returns folioId. Historical price snapshots remain unchanged. Repeated arrival returns 409 without duplicate folio/charges; no Idempotency-Key support.',
       parameters: [path('reservationId'), path('reservationRoomId'), csrf],
       requestBody: body('StayCheckin', { roomId: '301', notes: 'Guest arrived at reception' }),
       responses: { 201: response('StayDetail', 'Check-in successful', detailExample), ...errors },

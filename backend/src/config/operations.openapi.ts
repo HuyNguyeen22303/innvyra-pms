@@ -79,6 +79,7 @@ const hkFields = {
   status: hkStatus,
   priority: hkPriority,
   assignedTo: nullable(id),
+  workToken: nullable({ type: 'string', format: 'uuid' }),
   createdBy: id,
   notes: nullable(text),
   startedAt: nullable(time),
@@ -132,9 +133,17 @@ export const operationsSchemas = {
   MaintenanceTicketSummary: object(ticketFields),
   MaintenanceTicket: object({ ...ticketFields, history }),
   MaintenanceTicketPage: page('MaintenanceTicketSummary'),
+  MaintenanceTicketStats: {
+    type: 'array',
+    items: object({ status: ticketStatus, count: { type: 'integer', minimum: 0 } }),
+  },
   MaintenanceBlockSummary: object(blockFields),
   MaintenanceBlock: object({ ...blockFields, history }),
   MaintenanceBlockPage: page('MaintenanceBlockSummary'),
+  MaintenanceBlockStats: {
+    type: 'array',
+    items: object({ status: blockStatus, count: { type: 'integer', minimum: 0 } }),
+  },
   HousekeepingCreate: {
     ...object(
       {
@@ -225,8 +234,7 @@ const hkQuery = [
     default: 'createdAt',
   }),
 ];
-const ticketQuery = [
-  ...pagination,
+const ticketFilterQuery = [
   parameter('search', { type: 'string', maxLength: 100 }),
   parameter('status', ticketStatus),
   parameter('priority', ticketPriority),
@@ -234,6 +242,10 @@ const ticketQuery = [
   parameter('assignedTo', id),
   parameter('fromDate', date, 'Inclusive reported date in the hotel timezone'),
   parameter('toDate', date, 'Inclusive reported date in the hotel timezone'),
+];
+const ticketQuery = [
+  ...pagination,
+  ...ticketFilterQuery,
   parameter('sortBy', {
     ...enumeration(['reportedAt', 'priority', 'status']),
     default: 'reportedAt',
@@ -369,6 +381,14 @@ add(
   'Submit cleaning for inspection',
   cleaners,
   'HousekeepingTask',
+  'CompleteCleaningMaterials',
+);
+add(
+  'get',
+  '/housekeeping/tasks/{id}/materials',
+  'Read material suggestions and immutable consumption history',
+  cleaners,
+  'TaskMaterials',
 );
 add(
   'post',
@@ -395,6 +415,7 @@ add(
   undefined,
   [
     ...pagination,
+    parameter('search', { type: 'string', minLength: 1, maxLength: 100 }, 'Room number substring'),
     parameter('floorNumber', { type: 'integer', minimum: -32768, maximum: 32767 }),
     parameter('sortBy', { ...enumeration(['roomNumber', 'floorNumber']), default: 'roomNumber' }),
   ],
@@ -415,6 +436,15 @@ add(
   operationsReaders,
   'MaintenanceTicket',
   'MaintenanceTicketCreate',
+);
+add(
+  'get',
+  '/maintenance/tickets/stats',
+  'Count maintenance tickets by status',
+  operationsReaders,
+  'MaintenanceTicketStats',
+  undefined,
+  ticketFilterQuery,
 );
 add(
   'get',
@@ -477,6 +507,13 @@ add(
   managers,
   'MaintenanceBlock',
   'MaintenanceBlockCreate',
+);
+add(
+  'get',
+  '/maintenance/blocks/stats',
+  'Count all hotel maintenance blocks by status',
+  operationsReaders,
+  'MaintenanceBlockStats',
 );
 add(
   'get',
