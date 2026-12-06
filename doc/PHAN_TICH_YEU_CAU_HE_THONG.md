@@ -33,8 +33,8 @@ Quyền xem và quyền xử lý được phân biệt trong sơ đồ phân rã
 | UC-02 | Quản lý nhân viên và tài khoản | Tra cứu hồ sơ / danh bạ; Cấp tài khoản và gán vai trò; Cập nhật / khóa / mở tài khoản; Đặt lại mật khẩu |
 | UC-03 | Quản lý phòng | Quản lý hạng phòng và giá; Quản lý phòng vật lý; Xem lịch / sơ đồ phòng |
 | UC-04 | Quản lý khách hàng | Tra cứu hồ sơ khách; Thêm / cập nhật hồ sơ; Xóa mềm hồ sơ |
-| UC-05 | Quản lý đặt phòng | Tra phòng trống / tạo đặt phòng; Tra cứu đơn đặt phòng; Hủy đơn / ghi nhận không đến |
-| UC-06 | Quản lý lưu trú | Nhận phòng; Tra cứu lưu trú và lịch sử; Chuyển phòng / trả phòng |
+| UC-05 | Quản lý đặt phòng | Tra phòng trống / tạo đặt phòng; Tra cứu đơn đặt phòng; Sửa đơn đặt phòng; Hủy đơn / ghi nhận không đến |
+| UC-06 | Quản lý lưu trú | Nhận phòng; Tra cứu lưu trú và lịch sử; Gia hạn lưu trú; Chuyển phòng / trả phòng |
 | UC-07 | Quản lý dịch vụ | Quản lý danh mục dịch vụ; Tạo yêu cầu sử dụng dịch vụ; Hoàn tất / hủy yêu cầu |
 | UC-08 | Quản lý Folio / Thu ngân | Mở / xem folio và công nợ; Ghi nhận thu tiền / đặt cọc; Hoàn tiền / điều chỉnh phí; Quyết toán và đóng folio |
 | UC-09 | Quản lý buồng phòng | Theo dõi việc dọn / phòng bẩn; Tạo / phân công / hủy việc dọn; Thực hiện việc được giao; Kiểm tra / yêu cầu làm lại |
@@ -134,12 +134,12 @@ UC-04 Quản lý khách hàng. Lưu và tra cứu hồ sơ khách phục vụ đ
 [Xem sơ đồ trong draw.io — tab UC-04](Innvyra_13UC.drawio)
 Hình 7.1.7-5. Use Case phân rã quản lý khách hàng
 
-UC-05 Quản lý đặt phòng. Tiếp nhận nhu cầu và quản lý cam kết đặt phòng theo kỳ ở. Không thêm đổi ngày, gia hạn hoặc hủy một phần vào mô hình hiện trạng. Hủy/no-show không tự quyết toán tiền.
+UC-05 Quản lý đặt phòng. Tiếp nhận nhu cầu, sửa đơn `CONFIRMED` trước khi nhận phòng (đổi ngày, hạng phòng, số lượng/khách theo tồn trống và đối soát folio/QR) và quản lý cam kết đặt phòng theo kỳ ở. Hủy/no-show không tự quyết toán tiền (`noShow` chỉ cho phép từ ngày nhận phòng trở đi); chưa hỗ trợ sửa/hủy một phần sau khi đã nhận phòng.
 
 [Xem sơ đồ trong draw.io — tab UC-05](Innvyra_13UC.drawio)
 Hình 7.1.7-6. Use Case phân rã quản lý đặt phòng
 
-UC-06 Quản lý lưu trú. Ghi nhận sử dụng phòng thực tế từ nhận phòng đến trả phòng. Nhận/chuyển/trả là các thao tác độc lập. Trả phòng vật lý không yêu cầu dư nợ bằng 0 và không tự đóng sổ.
+UC-06 Quản lý lưu trú. Ghi nhận sử dụng phòng thực tế từ nhận phòng đến trả phòng, bao gồm gia hạn lưu trú khi toàn bộ phòng đang ở còn hoạt động trên folio mở. Nhận/chuyển/gia hạn/trả là các thao tác độc lập. Trả phòng vật lý không yêu cầu dư nợ bằng 0 và không tự đóng sổ.
 
 [Xem sơ đồ trong draw.io — tab UC-06](Innvyra_13UC.drawio)
 Hình 7.1.7-7. Use Case phân rã quản lý lưu trú
@@ -229,7 +229,7 @@ Hình 7.1.8-13. Sequence xem báo cáo điều hành
 | Rủi ro hoặc giới hạn hiện tại | Hướng xử lý |
 |---|---|
 | Lịch phòng còn giới hạn phân trang và nguồn dữ liệu, không thay thế kiểm tra tồn bán/điều kiện nhận phòng. | Bổ sung nguồn/phân trang phù hợp và đối chiếu trạng thái trước khi xác nhận nghiệp vụ. |
-| No-show còn thiếu kiểm tra ngày đến tại service; đường đóng folio hiện chưa chấp nhận NO_SHOW. | Thống nhất chính sách xử lý khách không đến và quyết toán; cập nhật kiểm tra và các trường hợp thử tương ứng. |
+| Kiểm tra ngày đến cho no-show đã được bổ sung theo múi giờ khách sạn (`INVALID_NO_SHOW_DATE`, kèm chốt chặn giao diện); sửa đơn đặt phòng (`CONFIRMED`) và gia hạn lưu trú (`CHECKED_IN` toàn bộ phòng) đã triển khai phần mã và unit/HTTP tests. | Chạy migration `20261206000000_reservation_amendment_extension` trên cơ sở dữ liệu đích và cấu hình `TEST_DATABASE_URL` MySQL cục bộ để chạy đầy đủ các test tích hợp MySQL (`npm run test:mysql`). |
 | Gửi lại thao tác tài chính bằng khóa mới có thể nằm ngoài cơ chế chống ghi trùng của server. | Giữ khóa theo đúng ý định giao dịch và đối chiếu trạng thái khi mất phản hồi. |
 | Dọn/sửa xong, giải phóng khóa và READY là các trạng thái khác nhau; block quá ngày còn cần thống nhất cách xử lý. | Giữ bước kiểm tra, xác nhận mở khóa; thống nhất điều kiện sử dụng phòng giữa các nghiệp vụ. |
 | Hiệu năng, sao lưu/khôi phục và độ sẵn sàng chưa được chứng minh chỉ bằng sơ đồ hoặc việc đọc mã. | Đo, kiểm thử và ghi nhận kết quả riêng trước nghiệm thu hoặc triển khai. |

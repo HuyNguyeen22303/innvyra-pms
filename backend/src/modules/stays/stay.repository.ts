@@ -112,7 +112,7 @@ export class PrismaStayRepository {
   reservation(hotelId: bigint, id: bigint) {
     return this.db.reservation.findFirst({
       where: { hotelId, id },
-      include: { rooms: { include: { stay: true } } },
+      include: { rooms: { where: { supersededAt: null }, include: { stay: true } } },
     });
   }
   room(hotelId: bigint, id: bigint) {
@@ -132,6 +132,7 @@ export class PrismaStayRepository {
       where: {
         hotelId,
         roomId,
+        supersededAt: null,
         id: { not: excludeReservationRoomId },
         // Ended stays do not block physical reuse; their inventory remains reserved.
         OR: [{ stay: { is: null } }, { stay: { is: { status: 'CHECKED_IN' } } }],
@@ -295,7 +296,7 @@ export class PrismaStayRepository {
   }
   async syncReservation(hotelId: bigint, id: bigint) {
     const rooms = await this.db.reservationRoom.findMany({
-      where: { hotelId, reservationId: id },
+      where: { hotelId, reservationId: id, supersededAt: null },
       select: { stay: { select: { status: true } } },
     });
     const status = rooms.every((room) => room.stay?.status === 'CHECKED_OUT')

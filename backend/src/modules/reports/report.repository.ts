@@ -184,7 +184,7 @@ export class PrismaReportRepository {
         JOIN reservation_rooms rr ON rr.id = s.reservation_room_id AND rr.hotel_id = ${hotelId}
         JOIN reservations r ON r.id = rr.reservation_id AND r.hotel_id = ${hotelId}
           AND r.status NOT IN ('CANCELLED', 'NO_SHOW')
-        LEFT JOIN reservation_room_nights n ON n.reservation_room_id = rr.id AND n.stay_date = CAST(d.date AS DATE)
+        LEFT JOIN reservation_room_nights n ON n.reservation_room_id = rr.id AND n.stay_date = CAST(d.date AS DATE) AND n.superseded_at IS NULL
         WHERE s.hotel_id = ${hotelId} AND s.actual_checkin_at < ${lastCutoff}
           AND (s.actual_checkout_at IS NULL OR s.actual_checkout_at >= ${firstCutoff})
           ${roomTypeId ? Prisma.sql`AND s.room_type_id = ${roomTypeId}` : Prisma.empty}
@@ -222,7 +222,7 @@ export class PrismaReportRepository {
       ), arrivals AS (
         SELECT CAST(r.check_in_date AS CHAR(10)) AS date, SUM(s.id IS NULL) AS n
         FROM reservations r
-        JOIN reservation_rooms rr ON rr.reservation_id = r.id AND rr.hotel_id = ${hotelId}
+        JOIN reservation_rooms rr ON rr.reservation_id = r.id AND rr.hotel_id = ${hotelId} AND rr.superseded_at IS NULL
         LEFT JOIN stays s ON s.reservation_room_id = rr.id AND s.hotel_id = ${hotelId}
         WHERE r.hotel_id = ${hotelId} AND r.status NOT IN ('CANCELLED', 'NO_SHOW')
           AND r.check_in_date BETWEEN CAST(${first.date} AS DATE) AND CAST(${last.date} AS DATE)
@@ -230,7 +230,7 @@ export class PrismaReportRepository {
       ), departures AS (
         SELECT CAST(r.check_out_date AS CHAR(10)) AS date, SUM(s.actual_checkout_at IS NULL) AS n
         FROM reservations r
-        JOIN reservation_rooms rr ON rr.reservation_id = r.id AND rr.hotel_id = ${hotelId}
+        JOIN reservation_rooms rr ON rr.reservation_id = r.id AND rr.hotel_id = ${hotelId} AND rr.superseded_at IS NULL
         LEFT JOIN stays s ON s.reservation_room_id = rr.id AND s.hotel_id = ${hotelId}
         WHERE r.hotel_id = ${hotelId} AND r.status NOT IN ('CANCELLED', 'NO_SHOW')
           AND r.check_out_date BETWEEN CAST(${first.date} AS DATE) AND CAST(${last.date} AS DATE)
@@ -246,7 +246,7 @@ export class PrismaReportRepository {
           AND r.cancelled_at >= ${first.from} AND r.cancelled_at < ${last.until} GROUP BY date
       UNION ALL SELECT ${eventDate(Prisma.sql`rr.created_at`)} AS date, 'reservationRoomsCreated', COUNT(*), ''
         FROM reservation_rooms rr JOIN spans d ON rr.created_at >= d.starts AND rr.created_at < d.ends
-        WHERE rr.hotel_id = ${hotelId}
+        WHERE rr.hotel_id = ${hotelId} AND rr.superseded_at IS NULL
           AND rr.created_at >= ${first.from} AND rr.created_at < ${last.until} GROUP BY date
       UNION ALL SELECT date, 'expectedArrivals', n, '' FROM arrivals
       UNION ALL SELECT date, 'expectedDepartures', n, '' FROM departures

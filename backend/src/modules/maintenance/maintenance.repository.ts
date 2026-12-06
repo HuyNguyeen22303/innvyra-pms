@@ -177,6 +177,7 @@ export class PrismaMaintenanceRepository extends OperationsRepository {
       where: {
         hotelId,
         roomId,
+        supersededAt: null,
         OR: [{ stay: { is: null } }, { stay: { status: 'CHECKED_IN' } }],
         reservation: {
           status: { in: ['CONFIRMED', 'PARTIALLY_CHECKED_IN', 'CHECKED_IN'] },

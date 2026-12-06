@@ -353,25 +353,26 @@ const Dashboard: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
       </div>
 
       {isFrontDesk && (
-        <>
-          <TodayTasks
-            date={todayStr}
-            snapshot={todayDashboard.isError ? undefined : todayDashboard.data?.data}
-            snapshotPending={todayDashboard.isPending}
-            snapshotFailed={todayDashboard.isError}
-            stays={dueStays.data?.data.items ?? []}
-            stayTotal={dueStays.isError ? undefined : dueStays.data?.data.pagination.total}
-            staysFailed={dueStays.isError}
-            onRetrySnapshot={() => void todayDashboard.refetch()}
-            onRetryStays={() => void dueStays.refetch()}
-          />
-          <RoomSchedule
-            days={scheduleDays}
-            series={schedule.data?.data.series}
-            failed={reportConfig.isError || schedule.isError}
-            onRetry={() => void refreshSchedule()}
-          />
-        </>
+        <TodayTasks
+          date={todayStr}
+          snapshot={todayDashboard.isError ? undefined : todayDashboard.data?.data}
+          snapshotPending={todayDashboard.isPending}
+          snapshotFailed={todayDashboard.isError}
+          stays={dueStays.data?.data.items ?? []}
+          stayTotal={dueStays.isError ? undefined : dueStays.data?.data.pagination.total}
+          staysFailed={dueStays.isError}
+          onRetrySnapshot={() => void todayDashboard.refetch()}
+          onRetryStays={() => void dueStays.refetch()}
+          schedule={
+            <RoomSchedule
+              todayDate={todayStr}
+              days={scheduleDays}
+              series={schedule.data?.data.series}
+              failed={reportConfig.isError || schedule.isError}
+              onRetry={() => void refreshSchedule()}
+            />
+          }
+        />
       )}
 
       {isFrontDesk && !isSelectedDateToday && (

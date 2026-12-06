@@ -90,6 +90,58 @@ export const reservationListQuery = z
 export const cancelReservationBody = z
   .object({ reason: z.string().trim().min(1).max(2000) })
   .strict();
+
+const roomTypeSelection = z
+  .array(
+    z
+      .object({
+        roomTypeId: idSchema,
+        quantity: z.number().int().min(1).max(100),
+        adults: z.number().int().min(1).max(65535),
+        children: z.number().int().min(0).max(65535).default(0),
+      })
+      .strict(),
+  )
+  .min(1)
+  .max(100);
+
+const uniqueRoomTypes = (value: { rooms: Array<{ roomTypeId: string }> }) =>
+  new Set(value.rooms.map((room) => room.roomTypeId)).size === value.rooms.length;
+const duplicateRoomTypeError = {
+  path: ['rooms'],
+  message: 'Each room type must appear once; use quantity for multiple rooms',
+};
+
+export const extendPreviewQuery = z.object({ newCheckOutDate: dateOnly }).strict();
+export const extendReservationBody = z
+  .object({
+    newCheckOutDate: dateOnly,
+    reason: z.string().trim().min(1).max(2000),
+  })
+  .strict();
+
+const amendBaseFields = {
+  ...dates,
+  rooms: roomTypeSelection,
+  bookingSource: z.enum(BOOKING_SOURCES).default('DIRECT'),
+  notes: z.string().trim().max(5000).nullable().optional(),
+};
+
+export const amendPreviewBody = z
+  .object(amendBaseFields)
+  .strict()
+  .refine(ordered, rangeError)
+  .refine(uniqueRoomTypes, duplicateRoomTypeError);
+
+export const amendReservationBody = z
+  .object({
+    ...amendBaseFields,
+    reason: z.string().trim().min(1).max(2000),
+  })
+  .strict()
+  .refine(ordered, rangeError)
+  .refine(uniqueRoomTypes, duplicateRoomTypeError);
+
 export const createReservationSchema = z.object({ body: createReservationBody, query: emptyQuery });
 export const cancelReservationSchema = z.object({
   body: cancelReservationBody,
@@ -99,6 +151,22 @@ export const cancelReservationSchema = z.object({
 export const noShowReservationSchema = z.object({
   body: cancelReservationBody,
   params: idParams,
+  query: emptyQuery,
+});
+export const extendPreviewSchema = z.object({ params: idParams, query: extendPreviewQuery });
+export const extendReservationSchema = z.object({
+  params: idParams,
+  body: extendReservationBody,
+  query: emptyQuery,
+});
+export const amendPreviewSchema = z.object({
+  params: idParams,
+  body: amendPreviewBody,
+  query: emptyQuery,
+});
+export const amendReservationSchema = z.object({
+  params: idParams,
+  body: amendReservationBody,
   query: emptyQuery,
 });
 export const reservationIdSchema = z.object({ params: idParams, query: emptyQuery });

@@ -41,9 +41,24 @@ export interface ReservationSummaryItem {
   createdAt: string;
 }
 
+export type ReservationAuditAction = 'AMENDED' | 'EXTENDED';
+
+export interface ReservationAuditLogItem {
+  id: string;
+  action: ReservationAuditAction;
+  actor: {
+    id: string;
+    fullName: string;
+  };
+  createdAt: string;
+  changes: Record<string, unknown>;
+  reason?: string;
+}
+
 export interface ReservationDetailItem extends ReservationSummaryItem {
   folioId?: string | null;
   initialPaymentId?: string | null;
+  auditLogs?: ReservationAuditLogItem[];
   createdBy: {
     id: string;
     fullName: string;
@@ -132,3 +147,107 @@ export interface ReservationFilterParams {
   sortBy?: 'createdAt' | 'checkInDate' | 'checkOutDate' | 'totalAmount' | 'confirmationCode';
   sortOrder?: 'asc' | 'desc';
 }
+
+export interface ExtendPreviewResponse {
+  eligible: boolean;
+  blockingCode: string | null;
+  blockingMessage: string | null;
+  checkInDate: string;
+  oldCheckOutDate: string;
+  newCheckOutDate: string;
+  addedNights: number;
+  oldTotalAmount: string;
+  addedAmount: string;
+  newTotalAmount: string;
+  currentOutstanding: string;
+  projectedOutstanding: string;
+  roomChecks: Array<{
+    reservationRoomId: string;
+    roomId: string | null;
+    roomNumber: string | null;
+    roomTypeName: string;
+    eligible: boolean;
+    code: string | null;
+    message: string | null;
+  }>;
+  nightlyBreakdown: Array<{
+    reservationRoomId: string;
+    roomNumber: string | null;
+    roomTypeName: string;
+    stayDate: string;
+    nightlyRate: string;
+  }>;
+}
+
+export interface ExtendReservationDto {
+  newCheckOutDate: string;
+  reason: string;
+}
+
+export type ExtendReservationResult = ReservationDetailItem & {
+  folioId: string;
+  addedNights: number;
+  addedAmount: string;
+};
+
+export interface AmendRoomLineDto {
+  roomTypeId: string;
+  quantity: number;
+  adults: number;
+  children: number;
+}
+
+export interface AmendPreviewDto {
+  checkInDate: string;
+  checkOutDate: string;
+  rooms: AmendRoomLineDto[];
+  bookingSource: BookingSource;
+  notes?: string | null;
+}
+
+export interface AmendReservationDto extends AmendPreviewDto {
+  reason: string;
+}
+
+export interface AmendPreviewResponse {
+  eligible: boolean;
+  blockingCode: string | null;
+  blockingMessage: string | null;
+  requiresManagerApproval: boolean;
+  before: {
+    checkInDate: string;
+    checkOutDate: string;
+    totalNights: number;
+    totalRooms: number;
+    totalAmount: string;
+  };
+  after: {
+    checkInDate: string;
+    checkOutDate: string;
+    totalNights: number;
+    totalRooms: number;
+    totalAmount: string;
+  };
+  priceDelta: string;
+  folioImpact: {
+    hasFolio: boolean;
+    currentNetCharges: string;
+    currentNetPaid: string;
+    currentOutstanding: string;
+    projectedNetCharges: string;
+    projectedOutstanding: string;
+    refundDue: string;
+  };
+  pendingQrWillCancel: number;
+  availabilityByType: Array<{
+    roomTypeId: string;
+    roomTypeName: string;
+    requestedQuantity: number;
+    availableRooms: number;
+  }>;
+}
+
+export type AmendReservationResult = ReservationDetailItem & {
+  folioId: string | null;
+  cancelledQrCount: number;
+};

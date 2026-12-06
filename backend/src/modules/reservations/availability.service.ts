@@ -32,9 +32,10 @@ export class AvailabilityService {
     typeId: bigint,
     from: Date,
     until: Date,
+    excludeReservationId?: bigint,
   ) {
     const capacity = await repository.capacity(hotelId, typeId);
-    const occupied = await repository.occupied(hotelId, typeId, from, until);
+    const occupied = await repository.occupied(hotelId, typeId, from, until, excludeReservationId);
     // Missing dates have zero occupancy. The busiest night determines whole-stay availability.
     return Math.max(0, capacity - occupied.reduce((max, row) => Math.max(max, row._count._all), 0));
   }

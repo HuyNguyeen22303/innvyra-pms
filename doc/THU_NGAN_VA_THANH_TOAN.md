@@ -41,7 +41,7 @@ Mở folio, chọn **Nhận chuyển khoản QR**, nhập loại thu và số ti
 
 Mỗi đơn chỉ có một yêu cầu đang chờ. Cùng loại/số tiền dùng lại yêu cầu đó; muốn thay đổi phải hủy có lý do rồi tạo mới. Số tiền thực nhận khác QR hoặc khách dùng QR đã hủy: đối soát và ghi nhận số tiền thực tế qua luồng thủ công, không tự sửa yêu cầu QR cũ.
 
-QR hỗ trợ số đồng nguyên từ 1 đến 9.999.999.999.999đ. Không có bộ đếm hết hạn. Trước khi ghi tiền, backend kiểm tra lại công nợ và trạng thái. Đơn hủy/NO_SHOW hủy yêu cầu cọc; đóng folio hủy yêu cầu còn chờ. Báo cáo chỉ tính khoản thu đã xác nhận.
+QR hỗ trợ số đồng nguyên từ 1 đến 9.999.999.999.999đ. Không có bộ đếm hết hạn. Trước khi ghi tiền, backend kiểm tra lại công nợ và trạng thái. Đơn hủy/`NO_SHOW` hủy yêu cầu cọc; sửa đơn đặt phòng làm thay đổi ngày ở, phòng hoặc tổng tiền tự động hủy các yêu cầu QR đang `PENDING` (ghi lý do `'Đơn đặt phòng đã được chỉnh sửa'`); đóng folio hủy yêu cầu còn chờ. Báo cáo chỉ tính khoản thu đã xác nhận.
 
 ### Cập nhật ứng dụng
 
@@ -108,9 +108,10 @@ The reservation deposit and arrival workflows share the hotel lock and transacti
 - Receipts require `confirmedReceived:true`; BANK_TRANSFER also requires an actual transfer reference. This is the authorized employee's attestation, not a bank integration. Payment/deposit cannot exceed current outstanding. Deposits are allowed only for CONFIRMED/CHECKED_IN/PARTIALLY_CHECKED_IN reservations.
 - ADMIN/MANAGER/ACCOUNTANT may approve and record manual refunds with a mandatory reason and `confirmedRefunded:true`; bank refunds require the outgoing reference. The recording employee is the approver under this MVP policy; two-person approval is not implemented. Cumulative refunds cannot exceed the original confirmed receipt or folio net money received. Refunds cannot themselves be refunded.
 - Refund returns money and **increases outstanding**; it does not reduce charges. For a paid concession or cancellation settlement, record the approved actual refund first, then a CREDIT adjustment. This avoids creating unsupported credit balances. No cancellation event triggers automatic refund.
-- Adjustments append a DEBIT/CREDIT with staff/reason and optional same-folio original item reference. CREDIT cannot create a negative balance. Old entries and payment amounts are never changed.
+- Adjustments append a DEBIT/CREDIT with staff/reason and optional same-folio original item reference. Manual CREDIT adjustments cannot create a negative balance directly. Old entries and payment amounts are never changed.
 - Close requires exactly zero balance, no REQUESTED orders or PENDING payments, no active stays, and reservation CHECKED_OUT, CANCELLED or NO_SHOW. Closing is idempotent. CLOSED rejects new postings; replay of an already committed request still succeeds.
-- Staff confirmation records receipts, including bank transfers requested through the [QR workflow](#qr-nhận-cọc-và-thanh-toán). A waiting QR request is tracked separately from a confirmed receipt. Existing PENDING payment rows block receipts, refunds and closure.
+- Staff confirmation records receipts, including bank transfers requested through the [QR workflow](#qr-nhận-cọc-và-thanh-toán). A waiting QR request is tracked separately from a confirmed receipt. Existing PENDING payment rows block receipts, refunds, reservation amendments (on opened folios) and closure.
+- Reservation amendment (`CONFIRMED` with `OPEN` folio) and stay extension (`CHECKED_IN` with `OPEN` folio) reconcile the ledger without deleting or mutating historical rows: newly added nights post immutable `FolioItem(DEBIT, ROOM_NIGHT)`, while removed nights that already had `FolioItem` postings create linked `FolioItem(CREDIT, MANUAL_ADJUSTMENT, relatedItemId)` credits (logging `BillingAuditLog` `RESERVATION_AMENDED` / `STAY_EXTENDED`). When an amendment reduces `netCharges` below `netPaid`, `ADMIN`/`MANAGER` authorization is required (`AMENDMENT_REQUIRES_MANAGER`) and the negative balance (`refundDue`) must be settled manually via approved refund rather than auto-refunding.
 
 ### Cancellation / no-show review
 

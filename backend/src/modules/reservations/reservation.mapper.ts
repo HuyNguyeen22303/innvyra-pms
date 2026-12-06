@@ -55,5 +55,13 @@ export function reservationDetail(record: ReservationRecord, role: RoleCode) {
         nightlyRate: night.nightlyRate.toFixed(2),
       })),
     })),
+    auditLogs: (record.audits ?? []).map((entry) => ({
+      id: entry.id.toString(),
+      action: entry.action,
+      actor: { id: entry.actor.id.toString(), fullName: entry.actor.fullName },
+      createdAt: entry.createdAt.toISOString(),
+      changes: entry.changes,
+      ...(role !== 'ACCOUNTANT' ? { reason: entry.reason } : {}),
+    })),
   };
 }

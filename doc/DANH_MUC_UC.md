@@ -92,15 +92,16 @@ Tiếp nhận nhu cầu và quản lý cam kết đặt phòng theo kỳ ở.
 |---|---|
 | Tra phòng trống / tạo đặt phòng | A/Q/L: Xem / xử lý |
 | Tra cứu đơn đặt phòng | A/Q/L/K: Xem |
+| Sửa đơn đặt phòng | A/Q/L: Xử lý *(A/Q nếu phát sinh hoàn tiền)* |
 | Hủy đơn / ghi nhận không đến | A/Q/L: Xử lý |
 
-Không thêm đổi ngày, gia hạn hoặc hủy một phần vào mô hình hiện trạng. Hủy/no-show không tự quyết toán tiền.
+Sửa đơn đặt phòng áp dụng cho đơn `CONFIRMED` trước khi nhận phòng (chưa hỗ trợ sửa/hủy một phần khi đã nhận phòng `PARTIALLY_CHECKED_IN`). Hủy/no-show không tự quyết toán tiền.
 
-Đủ tồn mọi đêm; giá và số đêm được lưu theo đơn.
-Kế toán không dùng bộ lọc tìm đơn theo tên khách.
-Hai lựa chọn độc lập, không thực hiện tuần tự. Service no-show hiện chưa kiểm tra đã qua ngày đến.
+Đủ tồn mọi đêm (trừ chính đơn đang sửa khi amend); giá và số đêm được lưu theo đơn (soft-void đêm cũ khi sửa đơn để giữ liên kết folio).
+Kế toán không dùng bộ lọc tìm đơn theo tên khách và không thấy lý do trong audit sửa/gia hạn.
+Hai lựa chọn độc lập, không thực hiện tuần tự. Service no-show kiểm tra ngày đến theo múi giờ khách sạn (`checkInDate <= hotelToday`, trả `409 INVALID_NO_SHOW_DATE` nếu chưa tới ngày nhận phòng) và giao diện khóa nút No-show trước ngày đến.
 
-Nguồn: [ReservationsPage.tsx](../frontend/src/pages/reservations/ReservationsPage.tsx), [reservation.routes.ts](../backend/src/modules/reservations/reservation.routes.ts).
+Nguồn: [ReservationsPage.tsx](../frontend/src/pages/reservations/ReservationsPage.tsx), [AmendReservationModal.tsx](../frontend/src/pages/reservations/AmendReservationModal.tsx), [reservation.routes.ts](../backend/src/modules/reservations/reservation.routes.ts).
 
 ## UC-06 Quản lý lưu trú
 
@@ -110,14 +111,15 @@ Ghi nhận sử dụng phòng thực tế từ nhận phòng đến trả phòng
 |---|---|
 | Nhận phòng | A/Q/L: Xử lý |
 | Tra cứu lưu trú và lịch sử | A/Q/L/K: Xem |
+| Gia hạn lưu trú | A/Q/L: Xử lý |
 | Chuyển phòng / trả phòng | A/Q/L: Xử lý |
 
-Nhận/chuyển/trả là các thao tác độc lập. Trả phòng vật lý không yêu cầu dư nợ bằng 0 và không tự đóng sổ.
+Nhận/chuyển/gia hạn/trả là các thao tác độc lập. Trả phòng vật lý không yêu cầu dư nợ bằng 0 và không tự đóng sổ.
 
 Đúng ngày đến; cùng hạng; phòng ACTIVE, READY, trống và không xung đột.
-Chuyển chỉ cùng hạng và trong kỳ đặt; trả phòng không đồng nghĩa đóng folio.
+Gia hạn lưu trú áp dụng khi toàn bộ phòng đang `CHECKED_IN` và `OPEN` folio (hỗ trợ gia hạn bù quá hạn), kiểm tra tồn hạng phòng + xung đột bảo trì/giữ phòng vật lý, ghi đêm và `FolioItem(DEBIT, ROOM_NIGHT)` mới. Chuyển chỉ cùng hạng và trong kỳ đặt (bao gồm kỳ sau gia hạn); trả phòng không đồng nghĩa đóng folio.
 
-Nguồn: [StaysPage.tsx](../frontend/src/pages/stays/StaysPage.tsx), [stay.routes.ts](../backend/src/modules/stays/stay.routes.ts).
+Nguồn: [StaysPage.tsx](../frontend/src/pages/stays/StaysPage.tsx), [ExtendStayModal.tsx](../frontend/src/pages/stays/ExtendStayModal.tsx), [stay.routes.ts](../backend/src/modules/stays/stay.routes.ts), [reservation.routes.ts](../backend/src/modules/reservations/reservation.routes.ts).
 
 ## UC-07 Quản lý dịch vụ
 
@@ -151,7 +153,7 @@ Chỉ ghi nhận tiền nhân viên đã nhận/đã hoàn; không có chuyển 
 
 Xem sổ đã có không tạo sổ mới.
 Hoàn tiền làm đổi tiền đã thu; điều chỉnh DEBIT/CREDIT làm đổi phí. Hai lựa chọn không tự thay thế nhau.
-Dư nợ 0, không việc chờ; đơn hủy hoặc CHECKED_OUT và mọi phòng đã trả. NO_SHOW chưa thuộc đường đóng hiện tại.
+Dư nợ 0, không việc chờ; đơn ở trạng thái CHECKED_OUT, CANCELLED hoặc NO_SHOW và mọi phòng đã trả (không còn lượt lưu trú đang mở).
 
 Nguồn: [BillingPage.tsx](../frontend/src/pages/billing/BillingPage.tsx), [billing.routes.ts](../backend/src/modules/billing/billing.routes.ts).
 
