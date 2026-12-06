@@ -15,6 +15,7 @@ export async function availableByRoomType(
   typeIds: bigint[],
   from: Date,
   until: Date,
+  excludeReservationId?: bigint,
 ) {
   if (!typeIds.length) return new Map<bigint, number>();
   const capacity = await db.room.groupBy({
@@ -28,9 +29,12 @@ export async function availableByRoomType(
     JOIN reservation_rooms rr ON rr.id = n.reservation_room_id AND rr.hotel_id = ${hotelId}
     JOIN reservations r ON r.id = rr.reservation_id AND r.hotel_id = rr.hotel_id
     WHERE rr.room_type_id IN (${Prisma.join(typeIds)})
+      AND n.superseded_at IS NULL
+      AND rr.superseded_at IS NULL
       AND n.stay_date >= CAST(${asDateOnly(from)} AS DATE)
       AND n.stay_date < CAST(${asDateOnly(until)} AS DATE)
       AND r.status IN (${Prisma.join([...inventoryStatuses])})
+      ${excludeReservationId ? Prisma.sql`AND r.id <> ${excludeReservationId}` : Prisma.empty}
     GROUP BY rr.room_type_id, n.stay_date
   `);
   const blocks = await db.maintenanceBlock.findMany({
@@ -71,8 +75,9 @@ export async function inventoryNights(
   roomTypeId: bigint,
   from: Date,
   until?: Date,
+  excludeReservationId?: bigint,
 ) {
-  const reserved = await reservedNights(db, hotelId, roomTypeId, from, until);
+  const reserved = await reservedNights(db, hotelId, roomTypeId, from, until, excludeReservationId);
   const counts = new Map(reserved.map((row) => [row.stayDate.getTime(), row._count._all]));
   const blocks = await db.maintenanceBlock.findMany({
     where: {
@@ -128,15 +133,22 @@ export function reservedNights(
   roomTypeId: bigint,
   from: Date,
   until?: Date,
+  excludeReservationId?: bigint,
 ) {
   return db.reservationRoomNight.groupBy({
     by: ['stayDate'],
     where: {
+      supersededAt: null,
       stayDate: { gte: from, ...(until ? { lt: until } : {}) },
       reservationRoom: {
         hotelId,
         roomTypeId,
-        reservation: { hotelId, status: { in: [...inventoryStatuses] } },
+        supersededAt: null,
+        reservation: {
+          hotelId,
+          status: { in: [...inventoryStatuses] },
+          ...(excludeReservationId ? { id: { not: excludeReservationId } } : {}),
+        },
       },
     },
     _count: { _all: true },

@@ -101,8 +101,16 @@ Availability GET dùng transaction snapshot `RepeatableRead`, không giữ chỗ
 ### State machine, giá và bảo mật
 
 - Create xác nhận ngay: `CONFIRMED`. Không có PENDING giữ phòng vô hạn.
-- Hủy và no-show chuyển đơn `CONFIRMED` thành `CANCELLED` hoặc `NO_SHOW`. Gọi lại cùng hành động trả 200, giữ lần ghi nhận đầu. Chuyển trạng thái giải phóng đêm đã giữ đúng một lần và giữ snapshot giá.
-- Các trạng thái `PARTIALLY_CHECKED_IN`, `CHECKED_IN` và `CHECKED_OUT` được suy ra từ từng Stay. Đơn đã vào luồng lưu trú không thể hủy hoặc đánh dấu no-show.
+- Hủy và no-show chuyển đơn `CONFIRMED` thành `CANCELLED` hoặc `NO_SHOW`. Gọi lại cùng hành động trả 200, giữ lần ghi nhận đầu. Chuyển trạng thái giải phóng đêm đã giữ đúng một lần và giữ snapshot giá. `noShow` chỉ cho phép từ ngày nhận phòng trở đi theo múi giờ khách sạn (`checkInDate <= hotelToday`); gọi sớm hơn trả `409 INVALID_NO_SHOW_DATE`.
+- **Sửa đơn đặt phòng (`CONFIRMED`, chưa nhận phòng):** Hỗ trợ đổi ngày nhận/trả, thay đổi hạng phòng, số lượng phòng, số khách, nguồn đặt và ghi chú; có bước xem trước chỉ đọc (`POST /reservations/:id/amend-preview`) trước khi xác nhận (`POST /reservations/:id/amend`).
+  - Kiểm tra tồn trống trừ chính đơn đang sửa (`excludeReservationId`).
+  - Bảo toàn ràng buộc khóa ngoại `ON DELETE RESTRICT` giữa `ReservationRoomNight` và `FolioItem` bằng cơ chế soft-void (`supersededAt`, `activeSlot`) thay vì xóa cứng. Các đêm trùng `(roomTypeId, stayDate)` giữ nguyên snapshot giá ban đầu; đêm thêm mới hoặc phòng thêm mới tính theo `RoomType.basePrice` hiện hành.
+  - Nếu đơn đã mở `OPEN` folio (không có giao dịch `PENDING`), đêm thêm mới ghi `FolioItem(DEBIT, ROOM_NIGHT)` và đêm bị hủy đã ghi sổ được đối trừ bằng `FolioItem(CREDIT, MANUAL_ADJUSTMENT)` gắn `relatedItemId` trỏ về bút toán gốc. Khi tổng phí ròng sau sửa thấp hơn tiền đã thu (`netCharges < netPaid`), bắt buộc vai trò `ADMIN` hoặc `MANAGER` (`403 AMENDMENT_REQUIRES_MANAGER`) và hiển thị số tiền cần hoàn (`refundDue`) để thu ngân hoàn tiền thủ công.
+  - Tự động hủy các yêu cầu QR đang `PENDING` của đơn khi ngày ở, phòng hoặc tổng tiền thay đổi. Bắt buộc lý do và `Idempotency-Key` (`RESERVATION_AMEND`), ghi `ReservationAuditLog(AMENDED)` (ẩn `reason` với `ACCOUNTANT`) và `BillingAuditLog(RESERVATION_AMENDED)` nếu có phát sinh folio.
+- **Gia hạn lưu trú (`CHECKED_IN`):** Áp dụng khi đơn ở trạng thái `CHECKED_IN`, toàn bộ phòng trong đơn vẫn đang ở và `folio.status === 'OPEN'`; hỗ trợ cả trường hợp gia hạn bù quá hạn (`oldCheckOutDate <= hotelToday` miễn `newCheckOutDate > hotelToday`). Có bước xem trước chỉ đọc (`GET /reservations/:id/extend-preview`) trước khi xác nhận (`POST /reservations/:id/extend`).
+  - Kiểm tra đủ tồn trống theo hạng phòng và kiểm tra từng phòng vật lý đang ở dưới khóa khách sạn (phòng `ACTIVE`, không vướng lịch bảo trì và không bị gán cho đơn khác trong các đêm gia hạn).
+  - Giữ nguyên snapshot giá các đêm cũ; các đêm gia hạn tính theo `RoomType.basePrice` hiện hành và ghi thêm `ReservationRoomNight` cùng `FolioItem(DEBIT, ROOM_NIGHT)` bất biến vào folio đang mở. Bắt buộc lý do và `Idempotency-Key` (`RESERVATION_EXTEND`), ghi `ReservationAuditLog(EXTENDED)` và `BillingAuditLog(STAY_EXTENDED)`.
+- Các trạng thái `PARTIALLY_CHECKED_IN`, `CHECKED_IN` và `CHECKED_OUT` được suy ra từ từng Stay. Đơn đã vào luồng lưu trú không thể hủy, sửa theo luồng đặt phòng (`RESERVATION_CANNOT_BE_AMENDED`) hoặc đánh dấu no-show.
 - Dùng [quyết toán đơn hủy hoặc khách không đến](THU_NGAN_VA_THANH_TOAN.md#quyết-toán-đơn-hủy-và-khách-không-đến) để ghi nhận phí giữ lại, thu thêm hoặc hoàn tiền theo thực tế.
 - Giá MVP dùng `RoomType.basePrice` tại thời điểm xác nhận. Mỗi unit/đêm lưu Decimal(14,2); tổng chỉ tính bằng Prisma.Decimal. Giá hiện tại thay đổi không ảnh hưởng đơn cũ. Không tính VAT/phụ thu/giảm giá. Giới hạn tổng tiền `999999999999.99`.
 - DATE nhập/xuất dạng `YYYY-MM-DD`, lưu `@db.Date` qua UTC midnight để không dịch ngày. Ngày check-out không phải một đêm. Kiểm tra quá khứ dựa trên hotel.timezone.
@@ -115,14 +123,18 @@ Availability GET dùng transaction snapshot `RepeatableRead`, không giữ chỗ
 
 Prefix `/api/v1`. Mọi endpoint cần Bearer token. Các POST cần `X-CSRF-Protection: 1`.
 
-| Method | Path                       | Quyền                                    |
-| ------ | -------------------------- | ---------------------------------------- |
-| GET    | `/rooms/availability`      | ADMIN, MANAGER, RECEPTIONIST             |
-| POST   | `/reservations`            | ADMIN, MANAGER, RECEPTIONIST             |
-| GET    | `/reservations`            | ADMIN, MANAGER, RECEPTIONIST, ACCOUNTANT |
-| GET    | `/reservations/:id`        | ADMIN, MANAGER, RECEPTIONIST, ACCOUNTANT |
-| POST   | `/reservations/:id/cancel` | ADMIN, MANAGER, RECEPTIONIST             |
-| POST   | `/reservations/:id/no-show` | ADMIN, MANAGER, RECEPTIONIST            |
+| Method | Path                             | Quyền                                    |
+| ------ | -------------------------------- | ---------------------------------------- |
+| GET    | `/rooms/availability`            | ADMIN, MANAGER, RECEPTIONIST             |
+| POST   | `/reservations`                  | ADMIN, MANAGER, RECEPTIONIST             |
+| GET    | `/reservations`                  | ADMIN, MANAGER, RECEPTIONIST, ACCOUNTANT |
+| GET    | `/reservations/:id`              | ADMIN, MANAGER, RECEPTIONIST, ACCOUNTANT |
+| POST   | `/reservations/:id/cancel`       | ADMIN, MANAGER, RECEPTIONIST             |
+| POST   | `/reservations/:id/no-show`      | ADMIN, MANAGER, RECEPTIONIST             |
+| POST   | `/reservations/:id/amend-preview` | ADMIN, MANAGER, RECEPTIONIST            |
+| POST   | `/reservations/:id/amend`        | ADMIN, MANAGER, RECEPTIONIST *(ADMIN/MANAGER nếu phát sinh số dư hoàn)* |
+| GET    | `/reservations/:id/extend-preview` | ADMIN, MANAGER, RECEPTIONIST           |
+| POST   | `/reservations/:id/extend`       | ADMIN, MANAGER, RECEPTIONIST             |
 
 Availability query: checkInDate/checkOutDate bắt buộc; adults mặc định 1, children mặc định 0; roomTypeId optional. Chỉ trả type active đủ sức chứa, kể cả type hết phòng với `availableRooms=0`. Lọc type thiếu/khác hotel trả 404; type inactive trả 409.
 
@@ -178,7 +190,7 @@ Test gồm Zod/DATE/timezone/DST/Decimal, HTTP JWT/session/CSRF/RBAC/projection,
 - Khóa hotel nối tiếp mọi mutation của một hotel, phù hợp MVP; chưa benchmark throughput/load. Availability hiện query theo type; cần đo tải trước khi mở rộng số lượng type/horizon.
 - Khi tạo đơn chỉ chọn hạng phòng. [Luồng lưu trú](#hợp-đồng-lưu-trú) gán phòng vật lý trong transaction và kiểm tra trùng lịch, trạng thái phòng và chặn bảo trì.
 - POST create nhận `initialDeposit?` để lưu đơn, mở folio và ghi cọc nguyên tử. `Idempotency-Key` bắt buộc khi có cọc; giao diện gửi khóa cho mọi lần tạo đơn. Cùng khóa/nội dung trả kết quả đã lưu, nội dung khác trả 409. Client cũ không cọc/không khóa vẫn được hỗ trợ và không được đảm bảo chống trùng khi gửi lại. Phản hồi tạo đơn thêm `folioId` và `initialPaymentId` (null khi không có cọc). Xem [luồng lễ tân](#quy-trình-lễ-tân).
-- API hiện hỗ trợ ghi nhận hủy, no-show và trạng thái lưu trú theo từng phòng. Thay đổi tồn đi qua các workflow dùng chung khóa khách sạn.
+- API hiện hỗ trợ sửa đơn `CONFIRMED` (chưa nhận phòng), ghi nhận hủy, no-show (từ ngày nhận phòng trở đi), gia hạn lưu trú khi toàn bộ phòng đang `CHECKED_IN`, và trạng thái lưu trú theo từng phòng. Thay đổi tồn và folio đi qua các workflow dùng chung khóa khách sạn.
 
 ## Hợp đồng lưu trú
 
@@ -234,7 +246,7 @@ Check-out:
 Transfer (gộp orchestration trong `StayService`; kiểm tra phòng dùng chung ở `RoomAssignmentService`):
 
 1. Khóa hotel, kiểm tra Stay active và occupancy khớp. Phòng đích khác phòng hiện tại, cùng hotel và cùng loại đã đặt.
-2. Kiểm tra điều kiện nhận khách như check-in; kiểm tra assigned reservations trong phần ngày còn lại. Từ chối transfer từ ngày checkout trở đi vì chưa có extension policy.
+2. Kiểm tra điều kiện nhận khách như check-in; kiểm tra assigned reservations trong phần ngày còn lại. Từ chối transfer từ ngày checkout trở đi cho đến khi đơn được gia hạn (`POST /reservations/:id/extend`) vượt quá ngày vận hành hiện tại.
 3. Chuyển occupancy và assignment sang phòng mới, ghi lịch sử, đặt phòng cũ DIRTY và tạo việc dọn cho phòng cũ trong cùng transaction.
 4. Giữ nguyên Stay ID, actual check-in, giá và inventory. Lỗi bất kỳ bước nào rollback cả occupancy, assignment và history. Cross-type transfer trả `CROSS_ROOM_TYPE_TRANSFER_NOT_SUPPORTED`.
 
@@ -277,4 +289,4 @@ Làm theo hướng dẫn [chuẩn bị database](CAI_DAT_VA_CHAY.md#chuẩn-bị
 
 ### Giới hạn
 
-Đổi phòng hỗ trợ cùng hạng. Khách quá hạn vẫn giữ occupancy đến khi checkout. Quyết toán và hoàn tiền thực hiện tại [thu ngân](THU_NGAN_VA_THANH_TOAN.md#hợp-đồng-thu-ngân). Trạng thái READY, việc dọn và điều kiện chặn bảo trì được quản lý trong [vận hành buồng phòng](VAN_HANH_BUONG_PHONG_BAO_TRI_VA_KHO.md#buồng-phòng-bảo-trì-và-tồn-phòng).
+Đổi phòng hỗ trợ cùng hạng. Gia hạn lưu trú áp dụng khi tất cả phòng trong đơn đang `CHECKED_IN` (hỗ trợ cả gia hạn bù cho khách quá hạn miễn ngày checkout mới sau ngày vận hành); sau khi gia hạn, đổi phòng hoạt động lại bình thường cho khoảng ngày mới. Nếu khách chỉ ở lại một phần số phòng trong đơn nhiều phòng, lễ tân trả phòng các phòng rời đi hoặc tạo đơn mới cho phòng gia hạn lẻ. Quyết toán và hoàn tiền thực hiện tại [thu ngân](THU_NGAN_VA_THANH_TOAN.md#hợp-đồng-thu-ngân). Trạng thái READY, việc dọn và điều kiện chặn bảo trì được quản lý trong [vận hành buồng phòng](VAN_HANH_BUONG_PHONG_BAO_TRI_VA_KHO.md#buồng-phòng-bảo-trì-và-tồn-phòng).

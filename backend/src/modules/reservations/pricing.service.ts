@@ -2,15 +2,24 @@ import { Prisma, type RoomType } from '../../generated/prisma/client.js';
 import { AppError } from '../../shared/errors/app-error.js';
 import type { CreateReservationInput, PricedRoom } from './reservation.types.js';
 
-const maxMoney = new Prisma.Decimal('999999999999.99');
+export const maxReservationMoney = new Prisma.Decimal('999999999999.99');
 export class PricingService {
   // Isolated rate selection allows a future daily-rate provider without recalculating history.
+  assertTotal(totalAmount: Prisma.Decimal) {
+    if (totalAmount.greaterThan(maxReservationMoney))
+      throw new AppError(
+        422,
+        'RESERVATION_TOTAL_TOO_LARGE',
+        'Reservation total exceeds the supported amount',
+      );
+    return totalAmount;
+  }
   nightlyRate(type: Pick<RoomType, 'basePrice'>) {
     const rate = new Prisma.Decimal(type.basePrice);
     if (
       !rate.isFinite() ||
       rate.isNegative() ||
-      rate.greaterThan(maxMoney) ||
+      rate.greaterThan(maxReservationMoney) ||
       rate.decimalPlaces() > 2
     )
       throw new AppError(409, 'INVALID_ROOM_PRICE', 'Room price is invalid');
@@ -35,12 +44,7 @@ export class PricingService {
         totalAmount = totalAmount.add(nightlyRate.mul(dates.length));
       }
     }
-    if (totalAmount.greaterThan(maxMoney))
-      throw new AppError(
-        422,
-        'RESERVATION_TOTAL_TOO_LARGE',
-        'Reservation total exceeds the supported amount',
-      );
+    this.assertTotal(totalAmount);
     return { rooms, totalAmount };
   }
 }

@@ -9,9 +9,13 @@ import { reservationController } from './reservation.controller.js';
 import type { ReservationService } from './reservation.service.js';
 import { reservationPermissions } from './reservation.types.js';
 import {
+  amendPreviewSchema,
+  amendReservationSchema,
   availabilitySchema,
   cancelReservationSchema,
   createReservationSchema,
+  extendPreviewSchema,
+  extendReservationSchema,
   listReservationsSchema,
   noShowReservationSchema,
   reservationIdSchema,
@@ -66,6 +70,33 @@ export function reservationRoutes(service: ReservationService, auth: AuthService
     csrfProtection(env),
     validate(noShowReservationSchema),
     controller.noShow,
+  );
+  router.get(
+    '/reservations/:id/extend-preview',
+    authorizeRoles(...reservationPermissions.write),
+    validate(extendPreviewSchema),
+    controller.extendPreview,
+  );
+  router.post(
+    '/reservations/:id/extend',
+    authorizeRoles(...reservationPermissions.write),
+    csrfProtection(env),
+    validate(extendReservationSchema),
+    controller.extend,
+  );
+  router.post(
+    '/reservations/:id/amend-preview',
+    authorizeRoles(...reservationPermissions.write),
+    csrfProtection(env),
+    validate(amendPreviewSchema),
+    controller.amendPreview,
+  );
+  router.post(
+    '/reservations/:id/amend',
+    authorizeRoles(...reservationPermissions.write),
+    csrfProtection(env),
+    validate(amendReservationSchema),
+    controller.amend,
   );
   return router;
 }

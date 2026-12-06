@@ -35,6 +35,7 @@ model Hotel {
   rooms               Room[]
   guests              Guest[]
   reservations        Reservation[]
+  reservationAudits   ReservationAuditLog[]
   services            Service[]
   billingKeys         BillingIdempotency[]
   housekeepingTasks   HousekeepingTask[]
@@ -86,6 +87,7 @@ model StaffUser {
   sessions                 AuthSession[]
   createdReservations      Reservation[]                    @relation("ReservationCreator")
   cancelledReservations    Reservation[]                    @relation("ReservationCanceller")
+  reservationAudits        ReservationAuditLog[]            @relation("ReservationAuditActor")
   checkedInStays           Stay[]                           @relation("StayCheckinStaff")
   checkedOutStays          Stay[]                           @relation("StayCheckoutStaff")
   roomTransfers            RoomTransfer[]
@@ -518,8 +520,9 @@ model Reservation {
   hotel              Hotel             @relation(fields: [hotelId], references: [id], onDelete: Restrict)
   bookerGuest        Guest             @relation(fields: [hotelId, bookerGuestId], references: [hotelId, id], onDelete: Restrict, onUpdate: Restrict)
   creator            StaffUser         @relation("ReservationCreator", fields: [hotelId, createdBy], references: [hotelId, id], onDelete: Restrict, onUpdate: Restrict)
-  canceller          StaffUser?        @relation("ReservationCanceller", fields: [hotelId, cancelledBy], references: [hotelId, id], onDelete: Restrict, onUpdate: Restrict)
+  canceller          StaffUser?            @relation("ReservationCanceller", fields: [hotelId, cancelledBy], references: [hotelId, id], onDelete: Restrict, onUpdate: Restrict)
   rooms              ReservationRoom[]
+  audits             ReservationAuditLog[]
 
   @@unique([hotelId, id])
   @@index([hotelId, status, checkInDate, checkOutDate])
@@ -531,6 +534,29 @@ model Reservation {
   @@map("reservations")
 }
 
+enum ReservationAuditAction {
+  AMENDED
+  EXTENDED
+}
+
+model ReservationAuditLog {
+  id            BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
+  hotelId       BigInt                 @map("hotel_id") @db.UnsignedBigInt
+  reservationId BigInt                 @map("reservation_id") @db.UnsignedBigInt
+  actorId       BigInt                 @map("actor_id") @db.UnsignedBigInt
+  action        ReservationAuditAction
+  reason        String                 @db.VarChar(2000)
+  changes       Json
+  createdAt     DateTime               @default(now()) @map("created_at") @db.DateTime(3)
+  hotel         Hotel                  @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  reservation   Reservation            @relation(fields: [hotelId, reservationId], references: [hotelId, id], onDelete: Restrict, onUpdate: Restrict)
+  actor         StaffUser              @relation("ReservationAuditActor", fields: [hotelId, actorId], references: [hotelId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([hotelId, reservationId, createdAt])
+  @@index([hotelId, actorId, createdAt])
+  @@map("reservation_audit_logs")
+}
+
 model ReservationRoom {
   id            BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
   hotelId       BigInt                 @map("hotel_id") @db.UnsignedBigInt
@@ -540,6 +566,7 @@ model ReservationRoom {
   roomId        BigInt?                @map("room_id") @db.UnsignedBigInt
   adults        Int                    @db.UnsignedSmallInt
   children      Int                    @default(0) @db.UnsignedSmallInt
+  supersededAt  DateTime?              @map("superseded_at") @db.DateTime(3)
   createdAt     DateTime               @default(now()) @map("created_at") @db.DateTime(3)
   updatedAt     DateTime               @updatedAt @map("updated_at") @db.DateTime(3)
   reservation   Reservation            @relation(fields: [hotelId, reservationId], references: [hotelId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -551,6 +578,7 @@ model ReservationRoom {
   @@unique([hotelId, roomTypeId, id])
   @@index([hotelId, roomId])
   @@index([hotelId, roomTypeId, reservationId])
+  @@index([hotelId, reservationId, supersededAt], map: "reservation_rooms_hotel_reservation_superseded_idx")
   @@map("reservation_rooms")
 }
 
@@ -560,10 +588,12 @@ model ReservationRoomNight {
   reservationRoomId BigInt          @map("reservation_room_id") @db.UnsignedBigInt
   stayDate          DateTime        @map("stay_date") @db.Date
   nightlyRate       Decimal         @map("nightly_rate") @db.Decimal(14, 2)
+  supersededAt      DateTime?       @map("superseded_at") @db.DateTime(3)
+  activeSlot        Int?            @default(1) @map("active_slot") @db.UnsignedTinyInt
   createdAt         DateTime        @default(now()) @map("created_at") @db.DateTime(3)
   reservationRoom   ReservationRoom @relation(fields: [reservationRoomId], references: [id], onDelete: Restrict)
 
-  @@unique([reservationRoomId, stayDate])
+  @@unique([reservationRoomId, stayDate, activeSlot], map: "reservation_room_nights_active_stay_date_key")
   @@index([stayDate, reservationRoomId])
   @@map("reservation_room_nights")
 }

@@ -2,9 +2,13 @@ import type { Request, RequestHandler } from 'express';
 import { requirePrincipal } from '../../middlewares/authenticate.middleware.js';
 import type { ReservationService } from './reservation.service.js';
 import type {
+  AmendPreviewInput,
+  AmendReservationInput,
   AvailabilityQuery,
   CancelReservationInput,
   CreateReservationInput,
+  ExtendPreviewQuery,
+  ExtendReservationInput,
   NoShowReservationInput,
   ReservationQuery,
   ReservationScope,
@@ -69,5 +73,49 @@ export function reservationController(service: ReservationService) {
       data: await service.noShow(scope(req), BigInt(params.id), body),
     });
   };
-  return { availability, create, list, detail, cancel, noShow };
+  const extendPreview: RequestHandler = async (req, res) => {
+    const { params, query } = res.locals.validated as {
+      params: { id: string };
+      query: ExtendPreviewQuery;
+    };
+    res.json({
+      success: true,
+      message: 'Extension preview computed',
+      data: await service.extendPreview(scope(req), BigInt(params.id), query),
+    });
+  };
+  const extend: RequestHandler = async (req, res) => {
+    const { params, body } = res.locals.validated as {
+      params: { id: string };
+      body: ExtendReservationInput;
+    };
+    res.json({
+      success: true,
+      message: 'Stay extended successfully',
+      data: await service.extend(scope(req), BigInt(params.id), body, req.get('Idempotency-Key')),
+    });
+  };
+  const amendPreview: RequestHandler = async (req, res) => {
+    const { params, body } = res.locals.validated as {
+      params: { id: string };
+      body: AmendPreviewInput;
+    };
+    res.json({
+      success: true,
+      message: 'Amendment preview computed',
+      data: await service.amendPreview(scope(req), BigInt(params.id), body),
+    });
+  };
+  const amend: RequestHandler = async (req, res) => {
+    const { params, body } = res.locals.validated as {
+      params: { id: string };
+      body: AmendReservationInput;
+    };
+    res.json({
+      success: true,
+      message: 'Reservation amended successfully',
+      data: await service.amend(scope(req), BigInt(params.id), body, req.get('Idempotency-Key')),
+    });
+  };
+  return { availability, create, list, detail, cancel, noShow, extendPreview, extend, amendPreview, amend };
 }

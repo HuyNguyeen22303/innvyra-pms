@@ -138,6 +138,40 @@ export const reservationSchemas = {
     required: ['reason'],
     properties: { reason: { type: 'string', minLength: 1, maxLength: 2000 } },
   },
+  ExtendReservation: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['newCheckOutDate', 'reason'],
+    properties: {
+      newCheckOutDate: date,
+      reason: { type: 'string', minLength: 1, maxLength: 2000 },
+    },
+  },
+  AmendPreviewReservation: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['checkInDate', 'checkOutDate', 'rooms'],
+    properties: {
+      checkInDate: date,
+      checkOutDate: date,
+      rooms: { type: 'array', minItems: 1, maxItems: 100, items: roomInput },
+      bookingSource: source,
+      notes: { type: 'string', nullable: true, maxLength: 5000 },
+    },
+  },
+  AmendReservation: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['checkInDate', 'checkOutDate', 'rooms', 'reason'],
+    properties: {
+      checkInDate: date,
+      checkOutDate: date,
+      rooms: { type: 'array', minItems: 1, maxItems: 100, items: roomInput },
+      bookingSource: source,
+      notes: { type: 'string', nullable: true, maxLength: 5000 },
+      reason: { type: 'string', minLength: 1, maxLength: 2000 },
+    },
+  },
   ReservationSummary: {
     type: 'object',
     required: Object.keys(summaryFields),
@@ -206,6 +240,21 @@ export const reservationSchemas = {
                 properties: { stayDate: date, nightlyRate: money },
               },
             },
+          },
+        },
+      },
+      auditLogs: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['id', 'action', 'actor', 'createdAt', 'changes'],
+          properties: {
+            id,
+            action: { type: 'string', enum: ['AMENDED', 'EXTENDED'] },
+            actor: identity,
+            createdAt: timestamp,
+            changes: { type: 'object' },
+            reason: { type: 'string', description: 'Omitted for ACCOUNTANT.' },
           },
         },
       },
@@ -455,7 +504,7 @@ export const reservationPaths = {
       ...operation(
         'Mark a confirmed reservation as no-show',
         write,
-        'CONFIRMED -> NO_SHOW only. Repeating no-show returns 200 with original audit information retained. PARTIALLY_CHECKED_IN/CHECKED_IN/CHECKED_OUT/CANCELLED return 409. Inventory is released exactly once in the same transaction — identical to cancel. Nightly snapshots are retained; refund policy belongs to Payments/Billing. No arbitrary status/date/room PATCH endpoint.',
+        'CONFIRMED -> NO_SHOW only, allowed on or after the booked arrival date in hotel.timezone (INVALID_NO_SHOW_DATE before arrival date). Repeating no-show returns 200 with original audit information retained. PARTIALLY_CHECKED_IN/CHECKED_IN/CHECKED_OUT/CANCELLED return 409. Inventory is released exactly once in the same transaction — identical to cancel. Nightly snapshots are retained; refund policy belongs to Payments/Billing. No arbitrary status/date/room PATCH endpoint.',
       ),
       parameters: [idParam, csrf],
       requestBody: {
@@ -473,6 +522,112 @@ export const reservationPaths = {
         ),
         ...errors,
       },
+    },
+  },
+  '/reservations/{id}/extend-preview': {
+    get: {
+      ...operation(
+        'Preview an in-house stay extension',
+        write,
+        'Read-only RepeatableRead preview for extending a CHECKED_IN reservation where all rooms remain checked in. Validates category inventory, physical room availability/maintenance blocks, folio status, and computes new nights using current RoomType.basePrice while preserving historical nights.',
+      ),
+      parameters: [idParam, query('newCheckOutDate', date, 'Target departure date', true)],
+      responses: {
+        200: response({ type: 'object' }, { eligible: true, addedNights: 2, addedAmount: '1800000.00' }),
+        ...errors,
+      },
+    },
+  },
+  '/reservations/{id}/extend': {
+    post: {
+      ...operation(
+        'Extend an active stay reservation',
+        write,
+        'Atomically extends a CHECKED_IN reservation (all rooms active) under the hotel lock with mandatory Idempotency-Key. Supports overstay catch-up when newCheckOutDate > hotelToday. Validates category capacity, physical room assignments and maintenance blocks; posts new ReservationRoomNight and DEBIT ROOM_NIGHT FolioItem rows; writes reservation and billing audit logs.',
+      ),
+      parameters: [
+        idParam,
+        csrf,
+        {
+          in: 'header',
+          name: 'Idempotency-Key',
+          required: true,
+          schema: {
+            type: 'string',
+            minLength: 8,
+            maxLength: 128,
+            pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$',
+          },
+        },
+      ],
+      requestBody: {
+        required: true,
+        content: json(ref('ExtendReservation'), {
+          newCheckOutDate: '2026-10-24',
+          reason: 'Guest extended stay for 2 nights',
+        }),
+      },
+      responses: { 200: response(ref('ReservationDetail'), detailExample), ...errors },
+    },
+  },
+  '/reservations/{id}/amend-preview': {
+    post: {
+      ...operation(
+        'Preview amending a confirmed reservation',
+        write,
+        'Read-only RepeatableRead preview for amending a CONFIRMED reservation. Excludes the reservation itself from availability checks, preserves overlapping night rate snapshots, prices added nights/types at current RoomType.basePrice, previews Folio debit/credit deltas, manager approval requirement when refund is due, and pending QR cancellation.',
+      ),
+      parameters: [idParam, csrf],
+      requestBody: {
+        required: true,
+        content: json(ref('AmendPreviewReservation'), {
+          checkInDate: '2026-10-21',
+          checkOutDate: '2026-10-24',
+          rooms: [{ roomTypeId: '2', quantity: 1, adults: 2, children: 0 }],
+          bookingSource: 'DIRECT',
+          notes: null,
+        }),
+      },
+      responses: {
+        200: response({ type: 'object' }, { eligible: true, priceDelta: '900000.00' }),
+        ...errors,
+      },
+    },
+  },
+  '/reservations/{id}/amend': {
+    post: {
+      ...operation(
+        'Amend a confirmed reservation',
+        write,
+        'Atomically amends a CONFIRMED reservation under the hotel lock with mandatory Idempotency-Key. Uses soft-voiding (supersededAt) on replaced rooms/nights, reconciles OPEN Folios with immutable DEBIT/CREDIT entries (ADMIN/MANAGER required when netCharges drops below netPaid), cancels pending QR requests when dates/rooms/total change, and writes audit logs.',
+      ),
+      parameters: [
+        idParam,
+        csrf,
+        {
+          in: 'header',
+          name: 'Idempotency-Key',
+          required: true,
+          schema: {
+            type: 'string',
+            minLength: 8,
+            maxLength: 128,
+            pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$',
+          },
+        },
+      ],
+      requestBody: {
+        required: true,
+        content: json(ref('AmendReservation'), {
+          checkInDate: '2026-10-21',
+          checkOutDate: '2026-10-24',
+          rooms: [{ roomTypeId: '2', quantity: 1, adults: 2, children: 0 }],
+          bookingSource: 'DIRECT',
+          notes: null,
+          reason: 'Guest changed dates',
+        }),
+      },
+      responses: { 200: response(ref('ReservationDetail'), detailExample), ...errors },
     },
   },
 };

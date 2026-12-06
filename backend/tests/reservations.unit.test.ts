@@ -3,8 +3,10 @@ import { Prisma } from '../src/generated/prisma/client.js';
 import { parseEnv } from '../src/config/env.js';
 import { dateOnly, hotelToday, stayDates } from '../src/modules/reservations/reservation.dates.js';
 import {
-  createReservationBody,
+  amendReservationBody,
   availabilityQuery,
+  createReservationBody,
+  extendReservationBody,
   reservationListQuery,
 } from '../src/modules/reservations/reservation.schema.js';
 import { PricingService } from '../src/modules/reservations/pricing.service.js';
@@ -121,5 +123,38 @@ describe('reservation DATE, validation and Decimal pricing', () => {
         RESERVATION_MAX_NIGHTS: '0',
       }),
     ).toThrow();
+  });
+  it('validates extend and amend request schemas strictly', () => {
+    expect(
+      extendReservationBody.safeParse({
+        newCheckOutDate: '2026-12-10',
+        reason: 'Guest extended stay',
+      }).success,
+    ).toBe(true);
+    expect(
+      extendReservationBody.safeParse({
+        newCheckOutDate: '2026-12-10',
+        reason: '   ',
+      }).success,
+    ).toBe(false);
+    expect(
+      amendReservationBody.safeParse({
+        checkInDate: '2026-12-10',
+        checkOutDate: '2026-12-10',
+        rooms: [{ roomTypeId: '2', quantity: 1, adults: 2 }],
+        reason: 'Same date invalid',
+      }).success,
+    ).toBe(false);
+    expect(
+      amendReservationBody.safeParse({
+        checkInDate: '2026-12-10',
+        checkOutDate: '2026-12-12',
+        rooms: [
+          { roomTypeId: '2', quantity: 1, adults: 2 },
+          { roomTypeId: '2', quantity: 1, adults: 1 },
+        ],
+        reason: 'Duplicate type',
+      }).success,
+    ).toBe(false);
   });
 });

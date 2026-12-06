@@ -10,6 +10,13 @@ import type {
   NoShowReservationDto,
   AvailabilityQueryParams,
   ReservationFilterParams,
+  ExtendPreviewResponse,
+  ExtendReservationDto,
+  ExtendReservationResult,
+  AmendPreviewDto,
+  AmendPreviewResponse,
+  AmendReservationDto,
+  AmendReservationResult,
 } from '../types/reservations.types.ts';
 
 export const reservationsApi = {
@@ -105,6 +112,57 @@ export const reservationsApi = {
     const res = await apiClient.post<ApiResponse<{ id: string; status: string }>>(
       `/reservations/${id}/no-show`,
       data
+    );
+    return res.data;
+  },
+
+  extendPreview: async (
+    id: string,
+    newCheckOutDate: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<ExtendPreviewResponse>> => {
+    const res = await apiClient.get<ApiResponse<ExtendPreviewResponse>>(
+      `/reservations/${id}/extend-preview`,
+      { params: { newCheckOutDate }, signal },
+    );
+    return res.data;
+  },
+
+  extend: async (
+    id: string,
+    data: ExtendReservationDto,
+    key: string,
+  ): Promise<ApiResponse<ExtendReservationResult>> => {
+    const res = await apiClient.post<ApiResponse<ExtendReservationResult>>(
+      `/reservations/${id}/extend`,
+      data,
+      { headers: { 'Idempotency-Key': key } },
+    );
+    return res.data;
+  },
+
+  amendPreview: async (
+    id: string,
+    data: AmendPreviewDto,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<AmendPreviewResponse>> => {
+    const res = await apiClient.post<ApiResponse<AmendPreviewResponse>>(
+      `/reservations/${id}/amend-preview`,
+      data,
+      { signal },
+    );
+    return res.data;
+  },
+
+  amend: async (
+    id: string,
+    data: AmendReservationDto,
+    key: string,
+  ): Promise<ApiResponse<AmendReservationResult>> => {
+    const res = await apiClient.post<ApiResponse<AmendReservationResult>>(
+      `/reservations/${id}/amend`,
+      data,
+      { headers: { 'Idempotency-Key': key } },
     );
     return res.data;
   },

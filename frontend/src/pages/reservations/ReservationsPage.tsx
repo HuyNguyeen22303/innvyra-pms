@@ -23,12 +23,14 @@ import {
   Empty,
   Spin,
   Tooltip,
+  Timeline,
   Grid,
   ConfigProvider,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
   CalendarOutlined,
+  EditOutlined,
   SearchOutlined,
   PlusOutlined,
   ReloadOutlined,
@@ -183,6 +185,7 @@ const NoShowReservationModal: React.FC<NoShowReservationModalProps> = React.memo
       reservation.checkInDate.slice(0, 10) > hotelDate;
 
     const handleOk = () => {
+      if (isFutureCheckIn) return;
       if (!reason.trim()) {
         appMessage.warning('Vui lòng nhập lý do khách không đến!');
         return;
@@ -204,7 +207,7 @@ const NoShowReservationModal: React.FC<NoShowReservationModalProps> = React.memo
         confirmLoading={confirmLoading}
         okText="Xác nhận Khách Không Đến"
         cancelText="Đóng"
-        okButtonProps={{ danger: true }}
+        okButtonProps={{ danger: true, disabled: isFutureCheckIn }}
       >
         <Space orientation="vertical" size="middle" style={{ width: '100%', marginTop: 8 }}>
           <Alert
@@ -216,10 +219,10 @@ const NoShowReservationModal: React.FC<NoShowReservationModalProps> = React.memo
 
           {isFutureCheckIn && (
             <Alert
-              type="info"
+              type="error"
               showIcon
               title={`Ngày nhận phòng là ${dayjs(reservation?.checkInDate).format('DD/MM/YYYY')} (chưa tới)`}
-              description="Hãy chắc chắn khách đã xác nhận không đến trước khi đánh dấu No-Show cho đơn đặt phòng trong tương lai."
+              description="Chỉ được đánh dấu No-Show kể từ ngày nhận phòng trở đi theo múi giờ khách sạn."
             />
           )}
 
@@ -246,6 +249,9 @@ import { reservationsApi } from '../../api/reservations.api.ts';
 import { createIdempotencyKey } from '../../api/billing.api.ts';
 import { BookingGuestPicker } from '../../components/guests/BookingGuestPicker.tsx';
 import { BookingDepositFields } from './BookingDepositFields.tsx';
+import { AmendReservationModal } from './AmendReservationModal.tsx';
+import { ExtendStayModal } from '../stays/ExtendStayModal.tsx';
+import { canMarkNoShow } from '../../utils/reservationAmendments.ts';
 import { bookingDepositPayload, bookingRoomCharge, emptyBookingDeposit, prepareBookingAttempt, type BookingAttempt } from '../../utils/bookingWorkflow.ts';
 import { roomTypesApi, roomsApi } from '../../api/rooms.api.ts';
 import { useAuthStore } from '../../store/authStore.ts';
@@ -495,6 +501,10 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
   // No-Show Modal state
   const [noShowModalVisible, setNoShowModalVisible] = useState(false);
   const [noShowReservation, setNoShowReservation] = useState<ReservationSummaryItem | null>(null);
+
+  // Amend & Extend Modal state
+  const [amendReservationId, setAmendReservationId] = useState<string | null>(null);
+  const [extendReservationId, setExtendReservationId] = useState<string | null>(null);
 
   // Fetch Reservations
   const {
@@ -973,10 +983,11 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
     {
       title: 'Thao tác',
       key: 'actions',
-      width: 175,
+      width: 210,
       fixed: screens.xs ? false : 'right',
       render: (_, record) => {
         const isConfirmed = record.status === 'CONFIRMED';
+        const allowNoShow = canMarkNoShow(record.checkInDate, hotelDate);
         return (
           <Space size="small">
             <Tooltip title="Xem chi tiết đơn đặt phòng">
@@ -999,10 +1010,29 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
               </Tooltip>
             )}
             {canWrite && isConfirmed && (
-              <Tooltip title="Đánh dấu khách không đến (No-Show)">
+              <Tooltip title="Chỉnh sửa đơn đặt phòng">
                 <Button
                   type="text"
-                  icon={<UserDeleteOutlined style={{ color: '#fa8c16' }} />}
+                  icon={<EditOutlined style={{ color: '#1677ff' }} />}
+                  onClick={() => setAmendReservationId(record.id)}
+                />
+              </Tooltip>
+            )}
+            {canWrite && record.status === 'CHECKED_IN' && (
+              <Tooltip title="Gia hạn lưu trú">
+                <Button
+                  type="text"
+                  icon={<CalendarOutlined style={{ color: '#1677ff' }} />}
+                  onClick={() => setExtendReservationId(record.id)}
+                />
+              </Tooltip>
+            )}
+            {canWrite && isConfirmed && (
+              <Tooltip title={allowNoShow ? 'Đánh dấu khách không đến (No-Show)' : 'Chỉ đánh dấu No-Show từ ngày nhận phòng trở đi'}>
+                <Button
+                  type="text"
+                  disabled={!allowNoShow}
+                  icon={<UserDeleteOutlined style={{ color: allowNoShow ? '#fa8c16' : undefined }} />}
                   onClick={() => handleOpenNoShowModal(record)}
                 />
               </Tooltip>
@@ -1021,7 +1051,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
         );
       },
     },
-  ], [canWrite, screens.xs, navigate, handleOpenCancelModal, handleOpenNoShowModal]);
+  ], [canWrite, hotelDate, screens.xs, navigate, handleOpenCancelModal, handleOpenNoShowModal]);
 
   // Memoized tab pane: the element identity only changes when the values it
   // actually reads change, so unrelated page state (other tab, filters,
@@ -1683,30 +1713,54 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
           setSelectedReservationId(null);
         }}
         extra={
-          canWrite && reservationDetail && (reservationDetail.status === 'CONFIRMED' || reservationDetail.status === 'PARTIALLY_CHECKED_IN') ? (
-            <Space>
+          canWrite && reservationDetail && (reservationDetail.status === 'CONFIRMED' || reservationDetail.status === 'PARTIALLY_CHECKED_IN' || reservationDetail.status === 'CHECKED_IN') ? (
+            <Space wrap>
               {reservationDetail.status === 'CONFIRMED' && (
                 <Button
-                  danger
                   size="small"
-                  icon={<UserDeleteOutlined />}
-                  onClick={() => handleOpenNoShowModal(reservationDetail)}
+                  icon={<EditOutlined />}
+                  onClick={() => setAmendReservationId(reservationDetail.id)}
                 >
-                  No-Show
+                  Chỉnh sửa đơn
                 </Button>
               )}
-              <Button
-                type="primary"
-                size="small"
-                icon={<LoginOutlined />}
-                style={{ backgroundColor: '#1b4d3e', borderColor: '#1b4d3e' }}
-                onClick={() => {
-                  setIsDrawerOpen(false);
-                  navigate(`/stays?tab=arrivals&reservationId=${reservationDetail.id}`);
-                }}
-              >
-                Làm thủ tục Check-in
-              </Button>
+              {reservationDetail.status === 'CHECKED_IN' && (
+                <Button
+                  type="primary"
+                  size="small"
+                  icon={<CalendarOutlined />}
+                  onClick={() => setExtendReservationId(reservationDetail.id)}
+                >
+                  Gia hạn lưu trú
+                </Button>
+              )}
+              {reservationDetail.status === 'CONFIRMED' && (
+                <Tooltip title={canMarkNoShow(reservationDetail.checkInDate, hotelDate) ? undefined : 'Chỉ đánh dấu No-Show từ ngày nhận phòng trở đi'}>
+                  <Button
+                    danger
+                    size="small"
+                    disabled={!canMarkNoShow(reservationDetail.checkInDate, hotelDate)}
+                    icon={<UserDeleteOutlined />}
+                    onClick={() => handleOpenNoShowModal(reservationDetail)}
+                  >
+                    No-Show
+                  </Button>
+                </Tooltip>
+              )}
+              {(reservationDetail.status === 'CONFIRMED' || reservationDetail.status === 'PARTIALLY_CHECKED_IN') && (
+                <Button
+                  type="primary"
+                  size="small"
+                  icon={<LoginOutlined />}
+                  style={{ backgroundColor: '#1b4d3e', borderColor: '#1b4d3e' }}
+                  onClick={() => {
+                    setIsDrawerOpen(false);
+                    navigate(`/stays?tab=arrivals&reservationId=${reservationDetail.id}`);
+                  }}
+                >
+                  Làm thủ tục Check-in
+                </Button>
+              )}
             </Space>
           ) : null
         }
@@ -1969,9 +2023,71 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                 }
               />
             )}
+            {/* Audit History (Amend / Extend) */}
+            {reservationDetail.auditLogs && reservationDetail.auditLogs.length > 0 && (
+              <div>
+                <Title level={5} style={{ marginBottom: 12, fontSize: 14 }}>
+                  5. Lịch sử chỉnh sửa & gia hạn ({reservationDetail.auditLogs.length})
+                </Title>
+                <Timeline
+                  items={reservationDetail.auditLogs.map((entry) => {
+                    const ch = entry.changes as Record<string, string | number | undefined>;
+                    return {
+                      color: entry.action === 'EXTENDED' ? 'green' : 'blue',
+                      children: (
+                        <div>
+                          <div>
+                            <Tag color={entry.action === 'EXTENDED' ? 'green' : 'blue'}>
+                              {entry.action === 'EXTENDED' ? 'Gia hạn lưu trú' : 'Chỉnh sửa đơn'}
+                            </Tag>
+                            <strong>{entry.actor.fullName}</strong>
+                            <Text type="secondary" style={{ fontSize: 12, marginLeft: 8 }}>
+                              {dayjs(entry.createdAt).format('DD/MM/YYYY HH:mm:ss')}
+                            </Text>
+                          </div>
+                          {entry.action === 'EXTENDED' && ch.oldCheckOutDate && ch.newCheckOutDate && (
+                            <div style={{ fontSize: 12, marginTop: 4 }}>
+                              Trả phòng: {dayjs(String(ch.oldCheckOutDate)).format('DD/MM/YYYY')} →{' '}
+                              <strong>{dayjs(String(ch.newCheckOutDate)).format('DD/MM/YYYY')}</strong> (+{ch.addedNights ?? 0} đêm, +{formatCurrency(ch.addedAmount ?? 0)})
+                            </div>
+                          )}
+                          {entry.action === 'AMENDED' && ch.oldCheckInDate && ch.newCheckInDate && (
+                            <div style={{ fontSize: 12, marginTop: 4 }}>
+                              {dayjs(String(ch.oldCheckInDate)).format('DD/MM')}–{dayjs(String(ch.oldCheckOutDate)).format('DD/MM')} →{' '}
+                              <strong>{dayjs(String(ch.newCheckInDate)).format('DD/MM')}–{dayjs(String(ch.newCheckOutDate)).format('DD/MM')}</strong>{' '}
+                              ({ch.oldTotalRooms} → {ch.newTotalRooms} phòng • {formatCurrency(ch.oldTotalAmount ?? 0)} → {formatCurrency(ch.newTotalAmount ?? 0)})
+                            </div>
+                          )}
+                          {entry.reason && (
+                            <div style={{ fontSize: 12, color: '#595959', marginTop: 2 }}>
+                              Lý do: <em>{entry.reason}</em>
+                            </div>
+                          )}
+                        </div>
+                      ),
+                    };
+                  })}
+                />
+              </div>
+            )}
           </Space>
         )}
       </Drawer>
+
+      <AmendReservationModal
+        open={Boolean(amendReservationId)}
+        reservationId={amendReservationId}
+        hotelDate={hotelDate}
+        roomTypes={roomTypesList}
+        onCancel={() => setAmendReservationId(null)}
+      />
+
+      <ExtendStayModal
+        open={Boolean(extendReservationId)}
+        reservationId={extendReservationId}
+        hotelDate={hotelDate}
+        onCancel={() => setExtendReservationId(null)}
+      />
 
       {/* ---------------------------------------------------- */}
       {/* CANCEL RESERVATION MODAL */}

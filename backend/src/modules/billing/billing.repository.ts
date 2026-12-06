@@ -142,7 +142,15 @@ export class PrismaBillingRepository {
   reservation(hotelId: bigint, id: bigint) {
     return this.db.reservation.findFirst({
       where: { hotelId, id },
-      include: { rooms: { include: { nights: { orderBy: { stayDate: 'asc' } }, stay: true } } },
+      include: {
+        rooms: {
+          where: { supersededAt: null },
+          include: {
+            nights: { where: { supersededAt: null }, orderBy: { stayDate: 'asc' } },
+            stay: true,
+          },
+        },
+      },
     });
   }
   stay(hotelId: bigint, id: bigint) {

@@ -1,7 +1,9 @@
 import request from 'supertest';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
+import { Prisma } from '../src/generated/prisma/client.js';
 import { AuthService } from '../src/modules/auth/auth.service.js';
+import { asDate, asDateOnly, hotelToday } from '../src/modules/reservations/reservation.dates.js';
 import { hashPassword } from '../src/shared/utils/password.js';
 import { ROLE_CODES } from '../src/shared/types/roles.js';
 import { memoryGuests } from './guest-helpers.js';
@@ -52,6 +54,17 @@ describe('reservations HTTP: auth, roles, dates, availability and lifecycle', ()
       .auth(token, { type: 'bearer' })
       .set('X-CSRF-Protection', '1')
       .send({ reason });
+  const hotelNowDay = () => hotelToday('Asia/Ho_Chi_Minh');
+  const addDays = (dateStr: string, days: number) =>
+    asDateOnly(new Date(asDate(dateStr).getTime() + days * 86400000));
+  const todayReservationInput = (nights = 2) => {
+    const checkInDate = hotelNowDay();
+    return {
+      ...reservationInput(),
+      checkInDate,
+      checkOutDate: addDays(checkInDate, nights),
+    };
+  };
   const available = (extra: object = {}) =>
     get('/rooms/availability').query({
       checkInDate: futureDay(10),
@@ -81,7 +94,7 @@ describe('reservations HTTP: auth, roles, dates, availability and lifecycle', ()
       expect((await post()).status).toBe(write ? 201 : 403);
       expect((await cancel(created.body.data.id)).status).toBe(write ? 200 : 403);
       if (write) {
-        const freshForNoShow = await post();
+        const freshForNoShow = await post(todayReservationInput());
         expect((await noShow(freshForNoShow.body.data.id)).status).toBe(200);
       }
     },
@@ -230,10 +243,14 @@ describe('reservations HTTP: auth, roles, dates, availability and lifecycle', ()
       );
     },
   );
-  it('marks no-show successfully, releases rooms and preserves audit', async () => {
-    const created = await post();
+  it('marks no-show successfully on/after arrival date, rejects future arrival dates, and preserves audit', async () => {
+    const futureBooking = await post();
+    expect((await noShow(futureBooking.body.data.id)).status).toBe(409);
+    expect((await noShow(futureBooking.body.data.id)).body.error.code).toBe('INVALID_NO_SHOW_DATE');
+
+    const created = await post(todayReservationInput());
     const id = created.body.data.id;
-    expect((await available({ roomTypeId: '2' })).body.data[0].availableRooms).toBe(2);
+    expect((await available({ roomTypeId: '2', checkInDate: hotelNowDay(), checkOutDate: addDays(hotelNowDay(), 2) })).body.data[0].availableRooms).toBe(2);
     const res = await noShow(id, 'Guest never arrived');
     expect(res.status).toBe(200);
     expect(res.body.data.status).toBe('NO_SHOW');
@@ -244,10 +261,15 @@ describe('reservations HTTP: auth, roles, dates, availability and lifecycle', ()
     expect(detail.totalAmount).toEqual(created.body.data.totalAmount);
     expect(detail.rooms).toEqual(created.body.data.rooms);
     // Rooms released — same as cancel
-    expect((await available({ roomTypeId: '2' })).body.data[0].availableRooms).toBe(3);
+    expect((await available({ roomTypeId: '2', checkInDate: hotelNowDay(), checkOutDate: addDays(hotelNowDay(), 2) })).body.data[0].availableRooms).toBe(3);
+
+    // Past check-in booking can still be marked no-show
+    const pastBooking = await post(todayReservationInput());
+    store.records.get(BigInt(pastBooking.body.data.id))!.checkInDate = asDate(addDays(hotelNowDay(), -2));
+    expect((await noShow(pastBooking.body.data.id)).status).toBe(200);
   });
   it('no-show is idempotent', async () => {
-    const created = await post();
+    const created = await post(todayReservationInput());
     const id = created.body.data.id;
     expect((await noShow(id)).status).toBe(200);
     const first = (await get(`/reservations/${id}`)).body.data;
@@ -256,7 +278,7 @@ describe('reservations HTTP: auth, roles, dates, availability and lifecycle', ()
     expect(second.cancellation).toEqual(first.cancellation);
     expect(second.status).toBe('NO_SHOW');
     // Rooms released exactly once
-    expect((await available({ roomTypeId: '2' })).body.data[0].availableRooms).toBe(3);
+    expect((await available({ roomTypeId: '2', checkInDate: hotelNowDay(), checkOutDate: addDays(hotelNowDay(), 2) })).body.data[0].availableRooms).toBe(3);
   });
   it.each(['CHECKED_IN', 'CHECKED_OUT', 'CANCELLED', 'PARTIALLY_CHECKED_IN'] as const)(
     'rejects no-show for %s',
@@ -296,13 +318,13 @@ describe('reservations HTTP: auth, roles, dates, availability and lifecycle', ()
     expect((await noShow('9999')).status).toBe(404);
   });
   it('cancel still works after no-show change', async () => {
-    const created1 = await post();
-    const created2 = await post();
+    const created1 = await post(todayReservationInput());
+    const created2 = await post(todayReservationInput());
     // Cancel one, no-show the other
     expect((await cancel(created1.body.data.id)).status).toBe(200);
     expect((await noShow(created2.body.data.id)).status).toBe(200);
     // Verify both released correctly
-    expect((await available({ roomTypeId: '2' })).body.data[0].availableRooms).toBe(3);
+    expect((await available({ roomTypeId: '2', checkInDate: hotelNowDay(), checkOutDate: addDays(hotelNowDay(), 2) })).body.data[0].availableRooms).toBe(3);
   });
   it('hides foreign reservations, notes and restricted guest search', async () => {
     const created = await post({ ...reservationInput(), notes: 'Private preference' });
@@ -326,6 +348,10 @@ describe('reservations HTTP: auth, roles, dates, availability and lifecycle', ()
       '/reservations/{id}': ['get'],
       '/reservations/{id}/cancel': ['post'],
       '/reservations/{id}/no-show': ['post'],
+      '/reservations/{id}/extend-preview': ['get'],
+      '/reservations/{id}/extend': ['post'],
+      '/reservations/{id}/amend-preview': ['post'],
+      '/reservations/{id}/amend': ['post'],
     };
     for (const [path, methods] of Object.entries(required)) {
       for (const method of methods) expect(spec.paths[path]).toHaveProperty(method);
@@ -339,5 +365,276 @@ describe('reservations HTTP: auth, roles, dates, availability and lifecycle', ()
         expect(op.responses).toHaveProperty('409');
       }
     }
+  });
+  it('supports stay extension (M1/G1) including overstay catch-up, conflict guards, and idempotency', async () => {
+    const created = await post(todayReservationInput(2));
+    const id = created.body.data.id as string;
+    const roomRec = created.body.data.rooms[0];
+    const { physicalRoomId } = store.checkInRoom(BigInt(id), BigInt(roomRec.id), '201');
+    const oldOut = addDays(hotelNowDay(), 2);
+    const newOut = addDays(hotelNowDay(), 4);
+
+    // Raise basePrice after booking (G1: old nights stay 900000.01, new nights use 1200000.00)
+    store.types.get(2n)!.basePrice = new Prisma.Decimal('1200000.00');
+
+    const previewRes = await get(`/reservations/${id}/extend-preview?newCheckOutDate=${newOut}`);
+    expect(previewRes.status).toBe(200);
+    expect(previewRes.body.data).toMatchObject({
+      eligible: true,
+      addedNights: 2,
+      oldTotalAmount: '1800000.02',
+      addedAmount: '2400000.00',
+      newTotalAmount: '4200000.02',
+    });
+
+    // Missing Idempotency-Key rejected
+    const missingKey = await request(app)
+      .post(`/api/v1/reservations/${id}/extend`)
+      .auth(token, { type: 'bearer' })
+      .set('X-CSRF-Protection', '1')
+      .send({ newCheckOutDate: newOut, reason: 'Extend 2 nights' });
+    expect(missingKey.status).toBe(422);
+    expect(missingKey.body.error.code).toBe('INVALID_IDEMPOTENCY_KEY');
+
+    const extendKey = 'extend-key-0001';
+    const extRes = await request(app)
+      .post(`/api/v1/reservations/${id}/extend`)
+      .auth(token, { type: 'bearer' })
+      .set('X-CSRF-Protection', '1')
+      .set('Idempotency-Key', extendKey)
+      .send({ newCheckOutDate: newOut, reason: 'Extend 2 nights' });
+    expect(extRes.status).toBe(200);
+    expect(extRes.body.data).toMatchObject({
+      checkOutDate: newOut,
+      totalNights: 4,
+      totalAmount: '4200000.02',
+      addedNights: 2,
+      addedAmount: '2400000.00',
+    });
+    expect(extRes.body.data.auditLogs[0]).toMatchObject({
+      action: 'EXTENDED',
+      reason: 'Extend 2 nights',
+    });
+    expect(extRes.body.data.rooms[0].nights.map((n: { nightlyRate: string }) => n.nightlyRate)).toEqual([
+      '900000.01',
+      '900000.01',
+      '1200000.00',
+      '1200000.00',
+    ]);
+
+    // Replay same key & payload succeeds idempotently; changed payload conflicts
+    const replay = await request(app)
+      .post(`/api/v1/reservations/${id}/extend`)
+      .auth(token, { type: 'bearer' })
+      .set('X-CSRF-Protection', '1')
+      .set('Idempotency-Key', extendKey)
+      .send({ newCheckOutDate: newOut, reason: 'Extend 2 nights' });
+    expect(replay.status).toBe(200);
+    expect(replay.body.data.totalAmount).toBe('4200000.02');
+
+    const conflict = await request(app)
+      .post(`/api/v1/reservations/${id}/extend`)
+      .auth(token, { type: 'bearer' })
+      .set('X-CSRF-Protection', '1')
+      .set('Idempotency-Key', extendKey)
+      .send({ newCheckOutDate: addDays(newOut, 1), reason: 'Extend 2 nights' });
+    expect(conflict.status).toBe(409);
+    expect(conflict.body.error.code).toBe('IDEMPOTENCY_CONFLICT');
+
+    // Overstay catch-up + maintenance block conflict check
+    const overstay = await post(todayReservationInput(1));
+    const overId = overstay.body.data.id as string;
+    const overRoom = store.checkInRoom(BigInt(overId), BigInt(overstay.body.data.rooms[0].id), '202');
+    const rec = store.records.get(BigInt(overId))!;
+    rec.checkInDate = asDate(addDays(hotelNowDay(), -2));
+    rec.checkOutDate = asDate(hotelNowDay());
+    rec.rooms[0]!.nights = [
+      {
+        id: store.nextId(),
+        reservationRoomId: rec.rooms[0]!.id,
+        stayDate: asDate(addDays(hotelNowDay(), -2)),
+        nightlyRate: new Prisma.Decimal('900000.01'),
+        supersededAt: null,
+        activeSlot: 1,
+        createdAt: new Date(),
+      },
+      {
+        id: store.nextId(),
+        reservationRoomId: rec.rooms[0]!.id,
+        stayDate: asDate(addDays(hotelNowDay(), -1)),
+        nightlyRate: new Prisma.Decimal('900000.01'),
+        supersededAt: null,
+        activeSlot: 1,
+        createdAt: new Date(),
+      },
+    ];
+    rec.totalAmount = new Prisma.Decimal('1800000.02');
+    // Today -> tomorrow is allowed for overstay
+    const overPreview = await get(`/reservations/${overId}/extend-preview?newCheckOutDate=${addDays(hotelNowDay(), 1)}`);
+    expect(overPreview.body.data.eligible).toBe(true);
+    // Scheduled maintenance block on physical room blocks extension
+    store.maintenanceBlocks.set(store.nextId(), {
+      id: store.nextId(),
+      hotelId: 9007199254740995n,
+      roomId: overRoom.physicalRoomId,
+      maintenanceTicketId: null,
+      startDate: asDate(hotelNowDay()),
+      endDate: asDate(addDays(hotelNowDay(), 2)),
+      status: 'SCHEDULED',
+      reason: 'AC check',
+      createdBy: 1n,
+      releasedBy: null,
+      releasedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const blockedPreview = await get(`/reservations/${overId}/extend-preview?newCheckOutDate=${addDays(hotelNowDay(), 1)}`);
+    expect(blockedPreview.body.data.eligible).toBe(false);
+    expect(blockedPreview.body.data.blockingCode).toBe('ROOM_UNDER_MAINTENANCE');
+
+    // Multi-room partial checkout rejected (M1)
+    const multi = await post({
+      ...todayReservationInput(2),
+      rooms: [{ roomTypeId: '2', quantity: 2, adults: 2, children: 0 }],
+    });
+    const multiId = multi.body.data.id as string;
+    store.checkInRoom(BigInt(multiId), BigInt(multi.body.data.rooms[0].id), '203');
+    expect(
+      (await get(`/reservations/${multiId}/extend-preview?newCheckOutDate=${oldOut}`)).body.data
+        .blockingCode,
+    ).toBe('EXTENSION_NOT_ALLOWED');
+    expect(physicalRoomId).toBeTruthy();
+  });
+  it('supports reservation amendment (S1/G1) with excludeReservationId, folio reconciliation, manager guard, and QR cancel', async () => {
+    // Fill remaining 2 of 3 capacity on Type 2 for [futureDay(10), futureDay(12))
+    await post({
+      ...reservationInput(),
+      rooms: [{ roomTypeId: '2', quantity: 2, adults: 2, children: 0 }],
+    });
+    const target = await post();
+    const id = target.body.data.id as string;
+    // Type 2 now has 0 remaining capacity on futureDay(10..12)
+    expect((await available({ roomTypeId: '2' })).body.data[0].availableRooms).toBe(0);
+
+    // Open folio & add full deposit 1,800,000.00 so reducing nights triggers overpayment guard
+    const { folio } = store.addDepositFor(BigInt(id), '1800000.00');
+    // Add a pending QR request
+    const qrId = store.nextId();
+    store.paymentRequests.set(qrId, {
+      id: qrId,
+      hotelId: 9007199254740995n,
+      reservationId: BigInt(id),
+      folioId: folio.id,
+      paymentId: null,
+      paymentType: 'PAYMENT',
+      amount: new Prisma.Decimal('2.00'),
+      memo: 'INN1234567890ABCDEF',
+      status: 'PENDING',
+      bankVersion: 1,
+      bankBin: '970415',
+      bankName: 'VietinBank',
+      accountNumber: '123456',
+      accountName: 'TEST',
+      createdBy: 1n,
+      confirmedBy: null,
+      confirmedAt: null,
+      cancelledReason: null,
+      createdAt: new Date(),
+    });
+
+    // Raise basePrice after booking (G1 preserves 900000.01 on overlapping night futureDay(11))
+    store.types.get(2n)!.basePrice = new Prisma.Decimal('1500000.00');
+
+    // Shift [10, 12) -> [11, 13) overlaps night 11 where remaining capacity is 0!
+    const shiftPayload = {
+      checkInDate: futureDay(11),
+      checkOutDate: futureDay(13),
+      rooms: [{ roomTypeId: '2', quantity: 1, adults: 2, children: 0 }],
+      bookingSource: 'PHONE',
+      notes: 'Shifted +1 day',
+      reason: 'Customer flight changed',
+    };
+    const previewShift = await request(app)
+      .post(`/api/v1/reservations/${id}/amend-preview`)
+      .auth(token, { type: 'bearer' })
+      .set('X-CSRF-Protection', '1')
+      .send({
+        checkInDate: shiftPayload.checkInDate,
+        checkOutDate: shiftPayload.checkOutDate,
+        rooms: shiftPayload.rooms,
+        bookingSource: shiftPayload.bookingSource,
+        notes: shiftPayload.notes,
+      });
+    expect(previewShift.status).toBe(200);
+    expect(previewShift.body.data).toMatchObject({
+      eligible: true,
+      pendingQrWillCancel: 1,
+      after: { totalAmount: '2400000.01' }, // 900000.01 (kept) + 1500000.00 (new)
+    });
+
+    // Now test shortening to 1 night [11, 12) -> netCharges 900,000 < deposit 1,800,000 -> requires MANAGER/ADMIN
+    const shortenPayload = {
+      checkInDate: futureDay(11),
+      checkOutDate: futureDay(12),
+      rooms: [{ roomTypeId: '2', quantity: 1, adults: 2, children: 0 }],
+      bookingSource: 'PHONE',
+      notes: 'Only 1 night',
+      reason: 'Shortened stay',
+    };
+    auth.users.get('admin')!.role.code = 'RECEPTIONIST';
+    const recepPreview = await request(app)
+      .post(`/api/v1/reservations/${id}/amend-preview`)
+      .auth(token, { type: 'bearer' })
+      .set('X-CSRF-Protection', '1')
+      .send({
+        checkInDate: shortenPayload.checkInDate,
+        checkOutDate: shortenPayload.checkOutDate,
+        rooms: shortenPayload.rooms,
+        bookingSource: shortenPayload.bookingSource,
+        notes: shortenPayload.notes,
+      });
+    expect(recepPreview.body.data.eligible).toBe(false);
+    expect(recepPreview.body.data.blockingCode).toBe('AMENDMENT_REQUIRES_MANAGER');
+
+    const recepAmend = await request(app)
+      .post(`/api/v1/reservations/${id}/amend`)
+      .auth(token, { type: 'bearer' })
+      .set('X-CSRF-Protection', '1')
+      .set('Idempotency-Key', 'amend-key-recep-01')
+      .send(shortenPayload);
+    expect(recepAmend.status).toBe(403);
+    expect(recepAmend.body.error.code).toBe('AMENDMENT_REQUIRES_MANAGER');
+
+    // MANAGER executes the same amendment -> succeeds, voids night 10, credits 900,000 on folio, cancels pending QR
+    auth.users.get('admin')!.role.code = 'MANAGER';
+    const mgrAmend = await request(app)
+      .post(`/api/v1/reservations/${id}/amend`)
+      .auth(token, { type: 'bearer' })
+      .set('X-CSRF-Protection', '1')
+      .set('Idempotency-Key', 'amend-key-mgr-001')
+      .send(shortenPayload);
+    expect(mgrAmend.status).toBe(200);
+    expect(mgrAmend.body.data).toMatchObject({
+      checkInDate: futureDay(11),
+      checkOutDate: futureDay(12),
+      totalNights: 1,
+      totalAmount: '900000.01',
+      cancelledQrCount: 1,
+    });
+    expect(store.paymentRequests.get(qrId)!.status).toBe('CANCELLED');
+    expect(
+      [...store.folioItems.values()].filter((i) => i.folioId === folio.id && i.entryType === 'CREDIT'),
+    ).toHaveLength(1);
+    // Night futureDay(10) was released back to capacity 1!
+    expect(
+      (await available({ roomTypeId: '2', checkInDate: futureDay(10), checkOutDate: futureDay(11) }))
+        .body.data[0].availableRooms,
+    ).toBe(1);
+
+    // ACCOUNTANT reading detail sees auditLogs without private reason
+    auth.users.get('admin')!.role.code = 'ACCOUNTANT';
+    const accDetail = await get(`/reservations/${id}`);
+    expect(accDetail.body.data.auditLogs).toHaveLength(1);
+    expect(accDetail.body.data.auditLogs[0]).not.toHaveProperty('reason');
   });
 });

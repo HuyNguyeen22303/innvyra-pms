@@ -20,7 +20,7 @@ import {
   reservationListQuery,
 } from '../src/modules/reservations/reservation.schema.js';
 import type { ReservationScope } from '../src/modules/reservations/reservation.types.js';
-import { asDate } from '../src/modules/reservations/reservation.dates.js';
+import { asDate, asDateOnly, hotelToday } from '../src/modules/reservations/reservation.dates.js';
 import { hashPassword } from '../src/shared/utils/password.js';
 import { futureDay } from './reservation-helpers.js';
 import { testEnv, testPassword } from './helpers.js';
@@ -373,7 +373,18 @@ describe.skipIf(!testUrl)(
     it.each(['CHECKED_IN', 'CHECKED_OUT', 'NO_SHOW'] as const)(
       'rejects ordinary cancellation of persisted %s',
       async (status) => {
-        const booking = await service.create(scope, input());
+        const today = hotelToday('Asia/Ho_Chi_Minh');
+        const booking = await service.create(
+          scope,
+          status === 'NO_SHOW'
+            ? createReservationBody.parse({
+                guestId: guestId.toString(),
+                checkInDate: today,
+                checkOutDate: asDateOnly(new Date(asDate(today).getTime() + 2 * 86400000)),
+                rooms: [{ roomTypeId: typeId.toString(), quantity: 1, adults: 2, children: 0 }],
+              })
+            : input(),
+        );
         if (status === 'NO_SHOW')
           await service.noShow(scope, BigInt(booking.id), { reason: 'Guest did not arrive' });
         else

@@ -48,6 +48,8 @@ import { reservationsApi } from '../../api/reservations.api.ts';
 import { roomsApi } from '../../api/rooms.api.ts';
 import { useAuthStore } from '../../store/authStore.ts';
 import { useHotelClock } from '../../hooks/useHotelClock.ts';
+import { ExtendStayModal } from './ExtendStayModal.tsx';
+import { arrivalDayDiff, sortArrivalReservations } from '../../utils/arrivalSort.ts';
 import type {
   StaySummaryItem,
   StayDetailItem,
@@ -568,6 +570,9 @@ export const StaysPage: React.FC = () => {
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [transferStay, setTransferStay] = useState<StaySummaryItem | null>(null);
 
+  // Extend Stay Modal State
+  const [extendReservationId, setExtendReservationId] = useState<string | null>(null);
+
   // ----------------------------------------------------
   // TAB 2: ARRIVALS / CHECK-IN MODAL STATE
   // ----------------------------------------------------
@@ -647,14 +652,14 @@ export const StaysPage: React.FC = () => {
   } = useQuery({
     queryKey: ['arrivalReservations'],
     queryFn: async ({ signal }) => (await Promise.all([
-      reservationsApi.getLookup({ status: 'CONFIRMED' }, signal),
-      reservationsApi.getLookup({ status: 'PARTIALLY_CHECKED_IN' }, signal),
+      reservationsApi.getLookup({ status: 'CONFIRMED', sortBy: 'checkInDate', sortOrder: 'asc' }, signal),
+      reservationsApi.getLookup({ status: 'PARTIALLY_CHECKED_IN', sortBy: 'checkInDate', sortOrder: 'asc' }, signal),
     ])).flat(),
     enabled: activeTab === 'arrivals' || isCheckinModalOpen,
   });
   const arrivalReservations: ReservationSummaryItem[] = useMemo(
-    () => confirmedReservationsRes || [],
-    [confirmedReservationsRes]
+    () => sortArrivalReservations(confirmedReservationsRes || [], hotelDate),
+    [confirmedReservationsRes, hotelDate]
   );
 
   // ----------------------------------------------------
@@ -1001,6 +1006,13 @@ export const StaysPage: React.FC = () => {
                     onClick={() => handleOpenTransferModal(record)}
                   />
                 </Tooltip>
+                <Tooltip title="Gia hạn lưu trú">
+                  <Button
+                    type="text"
+                    icon={<CalendarOutlined style={{ color: '#1677ff' }} />}
+                    onClick={() => setExtendReservationId(record.reservationId)}
+                  />
+                </Tooltip>
                 <Tooltip title="Trả phòng (Check-out)">
                   <Button
                     type="text"
@@ -1065,7 +1077,8 @@ export const StaysPage: React.FC = () => {
       key: 'dates',
       width: 220,
       render: (_, record) => {
-        const isTodayArrival = record.checkInDate.slice(0, 10) === hotelDate;
+        const dayDiff = hotelDate ? arrivalDayDiff(record.checkInDate, hotelDate) : null;
+        const isTodayArrival = dayDiff === 0;
         return (
           <div style={{ whiteSpace: 'nowrap' }}>
             <Space size={4}>
@@ -1077,13 +1090,17 @@ export const StaysPage: React.FC = () => {
               <Text>{dayjs(record.checkOutDate).format('DD/MM/YYYY')}</Text>
             </Space>
             <div style={{ marginTop: 2 }}>
-              {isTodayArrival ? (
+              {dayDiff === 0 ? (
                 <Tag color="green" style={{ fontSize: 11, margin: 0 }}>
                   Đến hôm nay
                 </Tag>
-              ) : hotelDate ? (
+              ) : dayDiff !== null && dayDiff > 0 ? (
                 <Tag color="default" style={{ fontSize: 11, margin: 0 }}>
-                  {dayjs(record.checkInDate.slice(0, 10)).diff(dayjs(hotelDate), 'day')} ngày nữa
+                  {dayDiff} ngày nữa
+                </Tag>
+              ) : dayDiff !== null && dayDiff < 0 ? (
+                <Tag color="error" style={{ fontSize: 11, margin: 0 }}>
+                  Quá hạn {Math.abs(dayDiff)} ngày
                 </Tag>
               ) : null}
             </div>
@@ -1482,12 +1499,20 @@ export const StaysPage: React.FC = () => {
         ) : (
           <Space orientation="vertical" size="large" style={{ width: '100%' }}>
             {canWrite && stayDetail.status === 'CHECKED_IN' && (
-              <Button
-                icon={<LogoutOutlined />}
-                onClick={() => handleOpenCheckoutModal(stayDetail)}
-              >
-                Trả phòng
-              </Button>
+              <Space>
+                <Button
+                  icon={<CalendarOutlined />}
+                  onClick={() => setExtendReservationId(stayDetail.reservationId)}
+                >
+                  Gia hạn lưu trú
+                </Button>
+                <Button
+                  icon={<LogoutOutlined />}
+                  onClick={() => handleOpenCheckoutModal(stayDetail)}
+                >
+                  Trả phòng
+                </Button>
+              </Space>
             )}
             {/* Room Banner */}
             <Card
@@ -1606,6 +1631,13 @@ export const StaysPage: React.FC = () => {
           </Space>
         )}
       </Drawer>
+
+      <ExtendStayModal
+        open={Boolean(extendReservationId)}
+        reservationId={extendReservationId}
+        hotelDate={hotelDate}
+        onCancel={() => setExtendReservationId(null)}
+      />
     </div>
   );
 };
