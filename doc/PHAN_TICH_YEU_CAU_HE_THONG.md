@@ -63,120 +63,120 @@ Khả năng phục hồi: cần quy trình sao lưu, khôi phục và giám sát
 
 Chu trình chính bắt đầu từ tiếp nhận đặt phòng, nhận từng phòng phù hợp, phục vụ trong kỳ ở, trả phòng và đối chiếu folio. Buồng phòng, bảo trì và kho phối hợp khi phát sinh. Trả phòng vật lý và quyết toán tài chính có điều kiện kết thúc riêng.
 
-[Xem sơ đồ trong draw.io — tab ACT-TONG](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab ACT-TONG](Innvyra.drawio)
 Hình 7.1.6-1. Hoạt động tổng quát phục vụ khách
 
 Các hình sau chia làn nhân viên và hệ thống. Nhân viên chọn một thao tác; hệ thống kiểm tra quyền, điều kiện, thực hiện nhánh phù hợp và trả kết quả. Những lần bắt đầu và báo hoàn tất dọn/sửa là các yêu cầu riêng, cách nhau bởi công việc thực tế.
 
-[Xem sơ đồ trong draw.io — tab ACT-01](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab ACT-01](Innvyra.drawio)
 Hình 7.1.6-2. Hoạt động đăng nhập và đăng xuất
 
-[Xem sơ đồ trong draw.io — tab ACT-02](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab ACT-02](Innvyra.drawio)
 Hình 7.1.6-3. Hoạt động quản lý nhân viên và tài khoản
 
-[Xem sơ đồ trong draw.io — tab ACT-03](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab ACT-03](Innvyra.drawio)
 Hình 7.1.6-4. Hoạt động quản lý phòng
 
-[Xem sơ đồ trong draw.io — tab ACT-04](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab ACT-04](Innvyra.drawio)
 Hình 7.1.6-5. Hoạt động quản lý khách hàng
 
-[Xem sơ đồ trong draw.io — tab ACT-05](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab ACT-05](Innvyra.drawio)
 Hình 7.1.6-6. Hoạt động quản lý đặt phòng
 
-[Xem sơ đồ trong draw.io — tab ACT-06](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab ACT-06](Innvyra.drawio)
 Hình 7.1.6-7. Hoạt động quản lý lưu trú
 
-[Xem sơ đồ trong draw.io — tab ACT-07](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab ACT-07](Innvyra.drawio)
 Hình 7.1.6-8. Hoạt động quản lý dịch vụ
 
-[Xem sơ đồ trong draw.io — tab ACT-08](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab ACT-08](Innvyra.drawio)
 Hình 7.1.6-9. Hoạt động quản lý folio / thu ngân
 
-[Xem sơ đồ trong draw.io — tab ACT-09](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab ACT-09](Innvyra.drawio)
 Hình 7.1.6-10. Hoạt động quản lý buồng phòng
 
-[Xem sơ đồ trong draw.io — tab ACT-10](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab ACT-10](Innvyra.drawio)
 Hình 7.1.6-11. Hoạt động quản lý bảo trì
 
-[Xem sơ đồ trong draw.io — tab ACT-11](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab ACT-11](Innvyra.drawio)
 Hình 7.1.6-12. Hoạt động quản lý vật tư và kho
 
-[Xem sơ đồ trong draw.io — tab ACT-12](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab ACT-12](Innvyra.drawio)
 Hình 7.1.6-13. Hoạt động xem tổng quan vận hành
 
-[Xem sơ đồ trong draw.io — tab ACT-13](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab ACT-13](Innvyra.drawio)
 Hình 7.1.6-14. Hoạt động xem báo cáo điều hành
 
 ## 7.1.7. Biểu đồ Use Case
 
 Sơ đồ tổng quát gồm 13 UC chính và sáu tác nhân. Liên kết thể hiện tham gia nghiệp vụ; phạm vi xem hoặc xử lý được ghi rõ ở từng hình phân rã. Không sử dụng include/extend để biểu diễn việc chia nhóm chức năng.
 
-[Xem sơ đồ trong draw.io — tab UC-TONG](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab UC-TONG](Innvyra.drawio)
 Hình 7.1.7-1. Use Case tổng quát Innvyra PMS
 
 UC-01 Đăng nhập và đăng xuất. Truy cập và kết thúc phiên làm việc bằng tài khoản nhân viên. Đăng nhập sai thông tin bị từ chối. Đăng xuất kết thúc phiên hiện tại; không tạo UC riêng cho refresh token.
 
-[Xem sơ đồ trong draw.io — tab UC-01](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab UC-01](Innvyra.drawio)
 Hình 7.1.7-2. Use Case phân rã đăng nhập và đăng xuất
 
 UC-02 Quản lý nhân viên và tài khoản. Quản lý hồ sơ, tài khoản và vai trò nhân viên trong khách sạn. Quản lý chỉ quản trị vai trò cấp dưới theo backend; không có UC chỉnh tùy ý hệ thống quyền hoặc tính lương.
 
-[Xem sơ đồ trong draw.io — tab UC-02](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab UC-02](Innvyra.drawio)
 Hình 7.1.7-3. Use Case phân rã quản lý nhân viên và tài khoản
 
 UC-03 Quản lý phòng. Quản lý cấu hình hạng, phòng vật lý và quan sát tình trạng phòng. Đọc và sửa có quyền riêng. Nhận/chuyển/trả phòng thuộc UC-06; lịch chỉ là một đường truy cập đến nghiệp vụ đó.
 
-[Xem sơ đồ trong draw.io — tab UC-03](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab UC-03](Innvyra.drawio)
 Hình 7.1.7-4. Use Case phân rã quản lý phòng
 
 UC-04 Quản lý khách hàng. Lưu và tra cứu hồ sơ khách phục vụ đặt phòng và vận hành. Khách là đối tượng được nhân viên nhập thông tin, chưa có tài khoản hoặc cổng khách trực tiếp.
 
-[Xem sơ đồ trong draw.io — tab UC-04](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab UC-04](Innvyra.drawio)
 Hình 7.1.7-5. Use Case phân rã quản lý khách hàng
 
 UC-05 Quản lý đặt phòng. Tiếp nhận nhu cầu, sửa đơn `CONFIRMED` trước khi nhận phòng (đổi ngày, hạng phòng, số lượng/khách theo tồn trống và đối soát folio/QR) và quản lý cam kết đặt phòng theo kỳ ở. Hủy/no-show không tự quyết toán tiền (`noShow` chỉ cho phép từ ngày nhận phòng trở đi); chưa hỗ trợ sửa/hủy một phần sau khi đã nhận phòng.
 
-[Xem sơ đồ trong draw.io — tab UC-05](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab UC-05](Innvyra.drawio)
 Hình 7.1.7-6. Use Case phân rã quản lý đặt phòng
 
 UC-06 Quản lý lưu trú. Ghi nhận sử dụng phòng thực tế từ nhận phòng đến trả phòng, bao gồm gia hạn lưu trú khi toàn bộ phòng đang ở còn hoạt động trên folio mở. Nhận/chuyển/gia hạn/trả là các thao tác độc lập. Trả phòng vật lý không yêu cầu dư nợ bằng 0 và không tự đóng sổ.
 
-[Xem sơ đồ trong draw.io — tab UC-06](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab UC-06](Innvyra.drawio)
 Hình 7.1.7-7. Use Case phân rã quản lý lưu trú
 
 UC-07 Quản lý dịch vụ. Quản lý danh mục và sử dụng dịch vụ trong thời gian khách đang ở. Danh mục và yêu cầu là hai tab trong cùng UC chính. Không tự trừ vật tư kho khi hoàn tất dịch vụ.
 
-[Xem sơ đồ trong draw.io — tab UC-07](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab UC-07](Innvyra.drawio)
 Hình 7.1.7-8. Use Case phân rã quản lý dịch vụ
 
 UC-08 Quản lý Folio / Thu ngân. Theo dõi khoản phí, khoản thu và công nợ của từng đơn đặt phòng. Chỉ ghi nhận tiền nhân viên đã nhận/đã hoàn; không có chuyển tiền ngân hàng tự động. Trả phòng khác đóng folio.
 
-[Xem sơ đồ trong draw.io — tab UC-08](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab UC-08](Innvyra.drawio)
 Hình 7.1.7-9. Use Case phân rã quản lý folio / thu ngân
 
 UC-09 Quản lý buồng phòng. Điều phối và kiểm tra vệ sinh để chuẩn bị phòng đón khách. Báo dọn xong chưa phải READY. Kiểm tra không đạt đưa task về PENDING và phòng DIRTY.
 
-[Xem sơ đồ trong draw.io — tab UC-09](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab UC-09](Innvyra.drawio)
 Hình 7.1.7-10. Use Case phân rã quản lý buồng phòng
 
 UC-10 Quản lý bảo trì. Tiếp nhận sự cố, điều phối sửa chữa và kiểm soát khóa phòng. Sửa xong không tự giải phóng block. Giải phóng khóa và hủy lịch khóa tương lai có điều kiện riêng.
 
-[Xem sơ đồ trong draw.io — tab UC-10](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab UC-10](Innvyra.drawio)
 Hình 7.1.7-11. Use Case phân rã quản lý bảo trì
 
 UC-11 Quản lý vật tư và kho. Quản lý danh mục, chứng từ và số lượng vật tư phục vụ khách sạn. Nhập/xuất/kiểm kê có kiểm tra và cập nhật tồn trong giao dịch; không sửa currentStock qua form danh mục vật tư. Vật tư tiêu hao được cấu hình định mức theo hạng phòng, ghi thực dùng và xuất kho khi hoàn thành lượt dọn. Phiếu nhập có các lần thanh toán, đối soát và đảo khoản chi; báo cáo tách giá trị nhập, tiền thực chi và công nợ nhà cung cấp.
 
-[Xem sơ đồ trong draw.io — tab UC-11](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab UC-11](Innvyra.drawio)
 Hình 7.1.7-12. Use Case phân rã quản lý vật tư và kho
 
 UC-12 Xem tổng quan vận hành. Theo dõi tình hình phục vụ và công việc theo vai trò trên trang chủ. Tổng quan là màn hình theo dõi nhanh. Quyền và nguồn dữ liệu của từng vai trò khác nhau.
 
-[Xem sơ đồ trong draw.io — tab UC-12](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab UC-12](Innvyra.drawio)
 Hình 7.1.7-13. Use Case phân rã xem tổng quan vận hành
 
 UC-13 Xem báo cáo điều hành. Phân tích hoạt động theo kỳ, loại báo cáo và quyền được cấp. Báo cáo khác màn hình tổng quan. Không thêm giao diện procurement hoặc báo cáo chi trả NCC khi frontend chưa có.
 
-[Xem sơ đồ trong draw.io — tab UC-13](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab UC-13](Innvyra.drawio)
 Hình 7.1.7-14. Use Case phân rã xem báo cáo điều hành
 
 ## 7.1.8. Biểu đồ Sequence
@@ -185,43 +185,43 @@ Sequence sử dụng bốn đối tượng Nhân viên, Giao diện, Hệ thốn
 
 Sơ đồ dùng mức nghiệp vụ: một bước đọc/ghi có thể gồm nhiều truy vấn. Các phản hồi bao gồm kết quả thành công hoặc lý do từ chối. Quyền và điều kiện của từng chức năng vẫn áp dụng theo sơ đồ UC và mô tả tương ứng.
 
-[Xem sơ đồ trong draw.io — tab SEQ-01](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab SEQ-01](Innvyra.drawio)
 Hình 7.1.8-1. Sequence đăng nhập và đăng xuất
 
-[Xem sơ đồ trong draw.io — tab SEQ-02](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab SEQ-02](Innvyra.drawio)
 Hình 7.1.8-2. Sequence quản lý nhân viên và tài khoản
 
-[Xem sơ đồ trong draw.io — tab SEQ-03](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab SEQ-03](Innvyra.drawio)
 Hình 7.1.8-3. Sequence quản lý phòng
 
-[Xem sơ đồ trong draw.io — tab SEQ-04](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab SEQ-04](Innvyra.drawio)
 Hình 7.1.8-4. Sequence quản lý khách hàng
 
-[Xem sơ đồ trong draw.io — tab SEQ-05](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab SEQ-05](Innvyra.drawio)
 Hình 7.1.8-5. Sequence quản lý đặt phòng
 
-[Xem sơ đồ trong draw.io — tab SEQ-06](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab SEQ-06](Innvyra.drawio)
 Hình 7.1.8-6. Sequence quản lý lưu trú
 
-[Xem sơ đồ trong draw.io — tab SEQ-07](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab SEQ-07](Innvyra.drawio)
 Hình 7.1.8-7. Sequence quản lý dịch vụ
 
-[Xem sơ đồ trong draw.io — tab SEQ-08](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab SEQ-08](Innvyra.drawio)
 Hình 7.1.8-8. Sequence quản lý folio / thu ngân
 
-[Xem sơ đồ trong draw.io — tab SEQ-09](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab SEQ-09](Innvyra.drawio)
 Hình 7.1.8-9. Sequence quản lý buồng phòng
 
-[Xem sơ đồ trong draw.io — tab SEQ-10](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab SEQ-10](Innvyra.drawio)
 Hình 7.1.8-10. Sequence quản lý bảo trì
 
-[Xem sơ đồ trong draw.io — tab SEQ-11](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab SEQ-11](Innvyra.drawio)
 Hình 7.1.8-11. Sequence quản lý vật tư và kho
 
-[Xem sơ đồ trong draw.io — tab SEQ-12](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab SEQ-12](Innvyra.drawio)
 Hình 7.1.8-12. Sequence xem tổng quan vận hành
 
-[Xem sơ đồ trong draw.io — tab SEQ-13](Innvyra_13UC.drawio)
+[Xem sơ đồ trong draw.io — tab SEQ-13](Innvyra.drawio)
 Hình 7.1.8-13. Sequence xem báo cáo điều hành
 
 ## 7.1.9. Rủi ro và giải pháp

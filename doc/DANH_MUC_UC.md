@@ -4,19 +4,19 @@ Danh mục đã được người dùng yêu cầu triển khai. Giá cơ bản 
 
 | Mã | UC chính | Use Case | Activity | Sequence |
 |---|---|---|---|---|
-| UC-01 | Đăng nhập và đăng xuất | [UC-01](Innvyra_13UC.drawio) | [ACT-01](Innvyra_13UC.drawio) | [SEQ-01](Innvyra_13UC.drawio) |
-| UC-02 | Quản lý nhân viên và tài khoản | [UC-02](Innvyra_13UC.drawio) | [ACT-02](Innvyra_13UC.drawio) | [SEQ-02](Innvyra_13UC.drawio) |
-| UC-03 | Quản lý phòng | [UC-03](Innvyra_13UC.drawio) | [ACT-03](Innvyra_13UC.drawio) | [SEQ-03](Innvyra_13UC.drawio) |
-| UC-04 | Quản lý khách hàng | [UC-04](Innvyra_13UC.drawio) | [ACT-04](Innvyra_13UC.drawio) | [SEQ-04](Innvyra_13UC.drawio) |
-| UC-05 | Quản lý đặt phòng | [UC-05](Innvyra_13UC.drawio) | [ACT-05](Innvyra_13UC.drawio) | [SEQ-05](Innvyra_13UC.drawio) |
-| UC-06 | Quản lý lưu trú | [UC-06](Innvyra_13UC.drawio) | [ACT-06](Innvyra_13UC.drawio) | [SEQ-06](Innvyra_13UC.drawio) |
-| UC-07 | Quản lý dịch vụ | [UC-07](Innvyra_13UC.drawio) | [ACT-07](Innvyra_13UC.drawio) | [SEQ-07](Innvyra_13UC.drawio) |
-| UC-08 | Quản lý Folio / Thu ngân | [UC-08](Innvyra_13UC.drawio) | [ACT-08](Innvyra_13UC.drawio) | [SEQ-08](Innvyra_13UC.drawio) |
-| UC-09 | Quản lý buồng phòng | [UC-09](Innvyra_13UC.drawio) | [ACT-09](Innvyra_13UC.drawio) | [SEQ-09](Innvyra_13UC.drawio) |
-| UC-10 | Quản lý bảo trì | [UC-10](Innvyra_13UC.drawio) | [ACT-10](Innvyra_13UC.drawio) | [SEQ-10](Innvyra_13UC.drawio) |
-| UC-11 | Quản lý vật tư và kho | [UC-11](Innvyra_13UC.drawio) | [ACT-11](Innvyra_13UC.drawio) | [SEQ-11](Innvyra_13UC.drawio) |
-| UC-12 | Xem tổng quan vận hành | [UC-12](Innvyra_13UC.drawio) | [ACT-12](Innvyra_13UC.drawio) | [SEQ-12](Innvyra_13UC.drawio) |
-| UC-13 | Xem báo cáo điều hành | [UC-13](Innvyra_13UC.drawio) | [ACT-13](Innvyra_13UC.drawio) | [SEQ-13](Innvyra_13UC.drawio) |
+| UC-01 | Đăng nhập và đăng xuất | [UC-01](Innvyra.drawio) | [ACT-01](Innvyra.drawio) | [SEQ-01](Innvyra.drawio) |
+| UC-02 | Quản lý nhân viên và tài khoản | [UC-02](Innvyra.drawio) | [ACT-02](Innvyra.drawio) | [SEQ-02](Innvyra.drawio) |
+| UC-03 | Quản lý phòng | [UC-03](Innvyra.drawio) | [ACT-03](Innvyra.drawio) | [SEQ-03](Innvyra.drawio) |
+| UC-04 | Quản lý khách hàng | [UC-04](Innvyra.drawio) | [ACT-04](Innvyra.drawio) | [SEQ-04](Innvyra.drawio) |
+| UC-05 | Quản lý đặt phòng | [UC-05](Innvyra.drawio) | [ACT-05](Innvyra.drawio) | [SEQ-05](Innvyra.drawio) |
+| UC-06 | Quản lý lưu trú | [UC-06](Innvyra.drawio) | [ACT-06](Innvyra.drawio) | [SEQ-06](Innvyra.drawio) |
+| UC-07 | Quản lý dịch vụ | [UC-07](Innvyra.drawio) | [ACT-07](Innvyra.drawio) | [SEQ-07](Innvyra.drawio) |
+| UC-08 | Quản lý Folio / Thu ngân | [UC-08](Innvyra.drawio) | [ACT-08](Innvyra.drawio) | [SEQ-08](Innvyra.drawio) |
+| UC-09 | Quản lý buồng phòng | [UC-09](Innvyra.drawio) | [ACT-09](Innvyra.drawio) | [SEQ-09](Innvyra.drawio) |
+| UC-10 | Quản lý bảo trì | [UC-10](Innvyra.drawio) | [ACT-10](Innvyra.drawio) | [SEQ-10](Innvyra.drawio) |
+| UC-11 | Quản lý vật tư và kho | [UC-11](Innvyra.drawio) | [ACT-11](Innvyra.drawio) | [SEQ-11](Innvyra.drawio) |
+| UC-12 | Xem tổng quan vận hành | [UC-12](Innvyra.drawio) | [ACT-12](Innvyra.drawio) | [SEQ-12](Innvyra.drawio) |
+| UC-13 | Xem báo cáo điều hành | [UC-13](Innvyra.drawio) | [ACT-13](Innvyra.drawio) | [SEQ-13](Innvyra.drawio) |
 
 Ký hiệu: A — Quản trị viên; Q — Quản lý; L — Lễ tân; K — Kế toán; B — Buồng phòng; T — Kỹ thuật viên.
 
