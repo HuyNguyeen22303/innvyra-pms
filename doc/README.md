@@ -17,6 +17,6 @@
 
 - [Phân tích yêu cầu hệ thống](PHAN_TICH_YEU_CAU_HE_THONG.md).
 - [Danh mục 13 use case và quyền chức năng](DANH_MUC_UC.md).
-- [Sơ đồ gốc của 13 use case](Innvyra_13UC.drawio).
+- [Sơ đồ gốc của 13 use case](Innvyra.drawio).
 
 Bản trước khi hợp nhất, các kế hoạch đã triển khai và nhật ký cũ được lưu trong `doc/_local/archive/` trên máy đang làm việc. Git bỏ qua thư mục này.
