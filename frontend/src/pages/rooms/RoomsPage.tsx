@@ -554,7 +554,7 @@ export const RoomsPage: React.FC = () => {
   // View mode: 'grid' or 'table'
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(24);
+  const [pageSize, setPageSize] = useState(30);
 
   // Filters state
   const [selectedFloor, setSelectedFloor] = useState<number | undefined>(undefined);
@@ -1064,7 +1064,7 @@ export const RoomsPage: React.FC = () => {
           disabled={isFetching}
           showTotal={(count) => `Tổng số: ${count} phòng`}
           showSizeChanger
-          pageSizeOptions={[12, 24, 48, 96]}
+          pageSizeOptions={[30, 60, 90, 100]}
           onChange={(next, size) => { setPage(size === pageSize ? next : 1); setPageSize(size); }}
         />
       )}

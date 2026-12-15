@@ -203,59 +203,6 @@
 .login-submit > span:not(.anticon) {
   margin-right: auto;
 }
-.login-demo {
-  margin-top: 25px;
-  padding-top: 21px;
-  border-top: 1px solid #e8e5da;
-}
-.login-demo-heading {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #64715f;
-  font-size: 12px;
-  font-weight: 600;
-  margin-bottom: 13px;
-}
-.login-demo-heading .anticon {
-  color: #a98e56;
-}
-.login-demo-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-.login-demo .login-demo-button {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  width: calc((100% - 16px) / 3);
-  min-width: 0;
-  height: 47px;
-  margin: 0;
-  padding: 5px 4px;
-  border: 1px solid #e3e5da;
-  border-radius: 7px;
-  background: #f7f8f2;
-  color: #365342;
-  box-shadow: none;
-}
-.login-demo-button > span:first-child {
-  font-size: 11px;
-  font-weight: 600;
-}
-.login-demo-button > span:last-child {
-  max-width: 100%;
-  font-size: 9px;
-  color: #7b8776;
-}
-.login-demo .login-demo-button:hover {
-  background: #eef3e8;
-  border-color: #9db29a;
-  color: #173f2c;
-}
 .login-footnote {
   margin-top: 20px;
   text-align: center;
@@ -349,11 +296,5 @@
   }
   .login-card-heading h2 {
     font-size: 27px;
-  }
-  .login-demo-buttons {
-    gap: 6px;
-  }
-  .login-demo .login-demo-button {
-    width: calc((100% - 12px) / 3);
   }
 }
