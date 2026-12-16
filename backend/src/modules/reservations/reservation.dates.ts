@@ -12,8 +12,16 @@ export const dateOnly = z
       date.toISOString().slice(0, 10) === value
     );
   }, 'Use a valid YYYY-MM-DD calendar date');
+export const MS_PER_DAY = 86_400_000;
 export const asDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
 export const asDateOnly = (value: Date) => value.toISOString().slice(0, 10);
+export function dateRange(from: Date, until: Date): Date[] {
+  const days = Math.round((until.getTime() - from.getTime()) / MS_PER_DAY);
+  return Array.from(
+    { length: Math.max(0, days) },
+    (_, index) => new Date(from.getTime() + index * MS_PER_DAY),
+  );
+}
 export function hotelToday(timezone: string, now = new Date()) {
   try {
     const parts = new Intl.DateTimeFormat('en-US', {

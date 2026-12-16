@@ -102,9 +102,9 @@ export const OutstandingTab: React.FC<OutstandingTabProps> = React.memo(({
       render: (_, r) => {
         const num = parseFloat(r.outstandingBalance || '0');
         if (num > 0) {
-          return <Tag color="volcano" style={{ whiteSpace: 'nowrap' }}>DEBIT: Khách còn nợ tiền</Tag>;
+          return <Tag color="volcano" style={{ whiteSpace: 'nowrap' }}>Khách còn nợ</Tag>;
         } else if (num < 0) {
-          return <Tag color="green" style={{ whiteSpace: 'nowrap' }}>CREDIT: Khách trả dư / Cần hoàn</Tag>;
+          return <Tag color="green" style={{ whiteSpace: 'nowrap' }}>Khách trả dư / Cần hoàn</Tag>;
         }
         return <Tag color="default" style={{ whiteSpace: 'nowrap' }}>Đã tất toán (0 ₫)</Tag>;
       },
@@ -148,7 +148,7 @@ export const OutstandingTab: React.FC<OutstandingTabProps> = React.memo(({
               styles={{ content: { color: '#1b4d3e', fontWeight: 600, fontSize: 20 } }}
             />
             <Text type="secondary" style={{ fontSize: 12, marginTop: 4 }}>
-              Net Accounts Receivable - Customer Credits
+              Tổng phải thu ròng (Phải thu trừ phần khách trả dư)
             </Text>
           </Card>
         </Col>
@@ -226,11 +226,12 @@ export const OutstandingTab: React.FC<OutstandingTabProps> = React.memo(({
             showSizeChanger: false,
             onChange: (page) => setOutstandingPage(page),
           }}
-          onChange={(_pagination, _filters, sorter: any) => {
-            if (sorter.field) {
+          onChange={(_pagination, _filters, sorter) => {
+            const activeSorter = Array.isArray(sorter) ? sorter[0] : sorter;
+            if (activeSorter?.field) {
               setOutstandingSort({
-                sortBy: sorter.field === 'folioId' ? 'folioId' : 'outstandingBalance',
-                sortOrder: sorter.order === 'ascend' ? 'asc' : 'desc',
+                sortBy: activeSorter.field === 'folioId' ? 'folioId' : 'outstandingBalance',
+                sortOrder: activeSorter.order === 'ascend' ? 'asc' : 'desc',
               });
             }
           }}

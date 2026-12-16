@@ -24,6 +24,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { employeesApi } from '../../../api/employees.api.ts';
 import { ROLE_CONFIG, type EmployeeItem } from '../../../types/employees.types.ts';
 import { generateSecurePassword } from '../../../utils/password.ts';
+import { getApiErrorCode, getApiErrorMessage } from '../../../utils/apiError.ts';
 
 const { Text, Paragraph } = Typography;
 
@@ -80,16 +81,15 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
       // Keep password visible so admin/manager can copy and send
       setSuccessNewPassword(variables.password);
     },
-    onError: (err: any) => {
-      const code = err.response?.data?.error?.code || err.response?.data?.code;
-      const msg = err.response?.data?.error?.message || err.response?.data?.message;
+    onError: (err: unknown) => {
+      const code = getApiErrorCode(err);
 
       if (code === 'FORBIDDEN') {
-        setErrorMessage('Bạn không có quyền đặt lại mật khẩu cho nhân viên có cấp bậc bằng hoặc cao hơn (Role Hierarchy).');
+        setErrorMessage('Bạn không có quyền đặt lại mật khẩu cho nhân viên có cấp bậc bằng hoặc cao hơn.');
       } else if (code === 'EMPLOYEE_NOT_FOUND') {
         setErrorMessage('Không tìm thấy tài khoản nhân viên trong cơ sở dữ liệu khách sạn.');
       } else {
-        setErrorMessage(msg || 'Thao tác cấp lại mật khẩu thất bại. Vui lòng thử lại.');
+        setErrorMessage(getApiErrorMessage(err, 'Thao tác cấp lại mật khẩu thất bại. Vui lòng thử lại.'));
       }
     },
   });

@@ -98,7 +98,7 @@ export const InventoryCategoriesTab: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['inventory', 'categories'] });
       queryClient.invalidateQueries({ queryKey: ['inventory', 'summary'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       appMessage.error(getInventoryErrorMessage(err, 'Không thể tạo danh mục vật tư.'));
     },
   });
@@ -113,7 +113,7 @@ export const InventoryCategoriesTab: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['inventory', 'categories'] });
       queryClient.invalidateQueries({ queryKey: ['inventory', 'summary'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       appMessage.error(getInventoryErrorMessage(err, 'Không thể cập nhật danh mục.'));
     },
   });
@@ -125,7 +125,7 @@ export const InventoryCategoriesTab: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['inventory', 'categories'] });
       queryClient.invalidateQueries({ queryKey: ['inventory', 'summary'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       appMessage.error(getInventoryErrorMessage(err, 'Không thể ngừng hoạt động danh mục.'));
     },
   });

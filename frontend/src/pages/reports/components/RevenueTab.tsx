@@ -96,7 +96,7 @@ export const RevenueTab: React.FC<RevenueTabProps> = React.memo(({
         render: (d) => <Text strong>{d}</Text>,
       },
       {
-        title: 'Tiền phòng (Billed)',
+        title: 'Tiền phòng',
         dataIndex: 'roomCharges',
         key: 'roomCharges',
         align: 'right',
@@ -120,14 +120,14 @@ export const RevenueTab: React.FC<RevenueTabProps> = React.memo(({
         ),
       },
       {
-        title: 'Ghi nhận ròng (Net Billed)',
+        title: 'Ghi nhận ròng',
         dataIndex: 'netBilledCharges',
         key: 'netBilledCharges',
         align: 'right',
         render: (val) => <Text strong style={{ color: '#1b4d3e' }}>{formatVnd(val)}</Text>,
       },
       {
-        title: 'Thực thu (Net Cash)',
+        title: 'Thực thu',
         dataIndex: 'netCashCollected',
         key: 'netCashCollected',
         align: 'right',
@@ -181,7 +181,7 @@ export const RevenueTab: React.FC<RevenueTabProps> = React.memo(({
             styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
           >
             <Statistic
-              title={<Text strong style={{ color: '#595959' }}>Tiền phòng đã Billed</Text>}
+              title={<Text strong style={{ color: '#595959' }}>Tiền phòng đã ghi nhận</Text>}
               value={formatVnd(summary?.roomCharges)}
               styles={{ content: { color: '#1b4d3e', fontWeight: 600, fontSize: 20 } }}
             />
@@ -234,7 +234,7 @@ export const RevenueTab: React.FC<RevenueTabProps> = React.memo(({
               styles={{ content: { color: '#fa8c16', fontWeight: 600, fontSize: 20 } }}
             />
             <Text type="secondary" style={{ fontSize: 12, marginTop: 4 }}>
-              Net Billed trừ Net Cash trong khoảng thời gian
+              Ghi nhận ròng trừ thực thu trong kỳ
             </Text>
           </Card>
         </Col>
@@ -247,7 +247,7 @@ export const RevenueTab: React.FC<RevenueTabProps> = React.memo(({
             <Space wrap size={6}>
               <DollarOutlined style={{ color: '#1b4d3e' }} />
               <Text strong style={{ fontSize: screens.xs ? 13 : 14 }}>
-                {screens.xs ? 'Số dư công nợ toàn hệ thống' : 'Tình trạng số dư công nợ toàn hệ thống (Cumulative Balance)'}
+                Tình trạng số dư công nợ toàn hệ thống
               </Text>
               <Tag color="geekblue" style={{ margin: 0 }}>{balance.folioCount} folios có số dư</Tag>
             </Space>
@@ -274,7 +274,7 @@ export const RevenueTab: React.FC<RevenueTabProps> = React.memo(({
             </Col>
             <Col xs={24} sm={8}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
-                <Text type="secondary">Khách trả thừa / Credit:</Text>
+                <Text type="secondary">Khách trả thừa / Cần hoàn:</Text>
                 <Text strong style={{ color: '#389e0d', fontSize: 16, whiteSpace: 'nowrap' }}>
                   {formatVnd(balance.customerCredits)}
                 </Text>
@@ -332,7 +332,7 @@ export const RevenueTab: React.FC<RevenueTabProps> = React.memo(({
             <div style={{ paddingTop: 12 }}>
               <DonutChart
                 data={revenueDonutData}
-                totalLabel="Tổng Billed"
+                totalLabel="Tổng ghi nhận"
                 displayTotal={formatReportTotal(summary?.roomCharges, summary?.serviceCharges)}
                 valueFormatter={formatVndNumber}
                 size={160}

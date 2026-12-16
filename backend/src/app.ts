@@ -1,4 +1,3 @@
-import { platformSubscriptionRoutes } from './modules/hotels/subscription.routes.js';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -27,8 +26,10 @@ import { PlatformAuthService } from './modules/platform-auth/platform-auth.servi
 import { platformRoutes } from './modules/platform-auth/platform-auth.routes.js';
 import type { HotelManagementService } from './modules/hotels/hotel.service.js';
 import { ownHotelRoutes, platformHotelRoutes } from './modules/hotels/hotel.routes.js';
+import { platformSubscriptionRoutes } from './modules/hotels/subscription.routes.js';
 import { paymentQrRoutes } from './modules/payment-qr/payment-qr.routes.js';
 import type { PrismaPaymentQrRepository } from './modules/payment-qr/payment-qr.repository.js';
+
 export type OperationsRepositories = {
   housekeeping: HousekeepingRepository;
   maintenance: MaintenanceRepository;
@@ -36,6 +37,66 @@ export type OperationsRepositories = {
 
 export type RoomRepositories = { roomTypes: RoomTypeRepository; rooms: RoomRepository };
 
+export type AppDependencies = {
+  env: Env;
+  auth: AuthRepository;
+  rooms: RoomRepositories;
+  guests: GuestRepository;
+  reservations: ReservationRepository;
+  stays?: StayRepository | undefined;
+  billing?: BillingRepository | undefined;
+  operations?: OperationsRepositories | undefined;
+  reports?: ReportRepository | undefined;
+  employees?: EmployeeRepository | undefined;
+  inventory?: InventoryRepository | undefined;
+  platformAuth?: PlatformAuthRepository | undefined;
+  hotels?: HotelManagementService | undefined;
+  paymentQr?: PrismaPaymentQrRepository | undefined;
+};
+
+function isAppDependencies(value: Env | AppDependencies): value is AppDependencies {
+  return 'env' in value && 'auth' in value;
+}
+
+function normalizeDependencies(
+  envOrDeps: Env | AppDependencies,
+  repository?: AuthRepository,
+  rooms?: RoomRepositories,
+  guests?: GuestRepository,
+  reservations?: ReservationRepository,
+  stays?: StayRepository,
+  billing?: BillingRepository,
+  operations?: OperationsRepositories,
+  reports?: ReportRepository,
+  employees?: EmployeeRepository,
+  inventory?: InventoryRepository,
+  platformAuth?: PlatformAuthRepository,
+  hotels?: HotelManagementService,
+  paymentQr?: PrismaPaymentQrRepository,
+): AppDependencies {
+  if (isAppDependencies(envOrDeps)) return envOrDeps;
+  if (!repository || !rooms || !guests || !reservations) {
+    throw new TypeError('createApp requires auth, rooms, guests, and reservations repositories');
+  }
+  return {
+    env: envOrDeps,
+    auth: repository,
+    rooms,
+    guests,
+    reservations,
+    stays,
+    billing,
+    operations,
+    reports,
+    employees,
+    inventory,
+    platformAuth,
+    hotels,
+    paymentQr,
+  };
+}
+
+export function createApp(deps: AppDependencies): express.Express;
 export function createApp(
   env: Env,
   repository: AuthRepository,
@@ -51,7 +112,42 @@ export function createApp(
   platformAuth?: PlatformAuthRepository,
   hotels?: HotelManagementService,
   paymentQr?: PrismaPaymentQrRepository,
-) {
+): express.Express;
+export function createApp(
+  envOrDeps: Env | AppDependencies,
+  repository?: AuthRepository,
+  rooms?: RoomRepositories,
+  guests?: GuestRepository,
+  reservations?: ReservationRepository,
+  stays?: StayRepository,
+  billing?: BillingRepository,
+  operations?: OperationsRepositories,
+  reports?: ReportRepository,
+  employees?: EmployeeRepository,
+  inventory?: InventoryRepository,
+  platformAuth?: PlatformAuthRepository,
+  hotels?: HotelManagementService,
+  paymentQr?: PrismaPaymentQrRepository,
+): express.Express {
+  const deps = normalizeDependencies(
+    envOrDeps,
+    repository,
+    rooms,
+    guests,
+    reservations,
+    stays,
+    billing,
+    operations,
+    reports,
+    employees,
+    inventory,
+    platformAuth,
+    hotels,
+    paymentQr,
+  );
+  const { env } = deps;
+  const authService = new AuthService(deps.auth, env);
+
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', env.TRUST_PROXY_HOPS);
@@ -73,22 +169,22 @@ export function createApp(
     res.setHeader('Cache-Control', 'no-store');
     res.json({ success: true, data: { status: 'ok' } });
   });
-  if (paymentQr)
-    app.use('/api/v1', paymentQrRoutes(paymentQr, new AuthService(repository, env), env));
-  if (platformAuth) {
-    const platformService = new PlatformAuthService(platformAuth, env);
+  if (deps.paymentQr) app.use('/api/v1', paymentQrRoutes(deps.paymentQr, authService, env));
+  if (deps.platformAuth) {
+    const platformService = new PlatformAuthService(deps.platformAuth, env);
     app.use(
       '/api/v1/platform',
       platformRoutes(
         platformService,
         env,
-        hotels ? platformHotelRoutes(hotels, platformService, env) : undefined,
-        hotels ? platformSubscriptionRoutes(hotels.subscriptions, platformService, env) : undefined,
+        deps.hotels ? platformHotelRoutes(deps.hotels, platformService, env) : undefined,
+        deps.hotels
+          ? platformSubscriptionRoutes(deps.hotels.subscriptions, platformService, env)
+          : undefined,
       ),
     );
   }
-  if (hotels)
-    app.use('/api/v1/hotel', ownHotelRoutes(hotels, new AuthService(repository, env), env));
+  if (deps.hotels) app.use('/api/v1/hotel', ownHotelRoutes(deps.hotels, authService, env));
   app.get('/api-docs/openapi.json', (_req, res) => {
     res.json(openApiDocument);
   });
@@ -101,19 +197,19 @@ export function createApp(
   );
   app.use(
     '/api/v1',
-    apiRoutes(
-      new AuthService(repository, env),
+    apiRoutes({
+      authService,
       env,
-      rooms,
-      guests,
-      reservations,
-      stays,
-      billing,
-      operations,
-      reports,
-      employees,
-      inventory,
-    ),
+      rooms: deps.rooms,
+      guests: deps.guests,
+      reservations: deps.reservations,
+      stays: deps.stays,
+      billing: deps.billing,
+      operations: deps.operations,
+      reports: deps.reports,
+      employees: deps.employees,
+      inventory: deps.inventory,
+    }),
   );
   app.use(notFound);
   app.use(errorHandler);

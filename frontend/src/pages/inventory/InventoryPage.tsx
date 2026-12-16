@@ -175,7 +175,7 @@ export const InventoryPage: React.FC = () => {
           </div>
           <div>
             <Title level={3} style={{ margin: 0, color: '#0f172a' }}>
-              Quản lý Vật tư & Kho (Supplies & Warehouse)
+              Quản lý Vật tư & Kho
             </Title>
             <Text type="secondary" style={{ fontSize: 13 }}>
               Kiểm soát quy trình nhập - xuất - tồn, phân loại danh mục, định mức tồn kho tối thiểu và kiểm kê vật tư khách sạn.

@@ -1,13 +1,21 @@
 import { stayPermissions } from '../modules/stays/stay.types.js';
+import {
+  bearerSecurity,
+  csrfHeader as csrf,
+  envelope,
+  error,
+  idSchema,
+  json,
+  jsonBody,
+  pathParam,
+  ref,
+  timestamp,
+} from './openapi-helpers.js';
 
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
-const id = {
-  type: 'string',
-  pattern: '^[1-9][0-9]{0,19}$',
+const id = idSchema({
   description: 'Internal unsigned BIGINT ID, maximum 18446744073709551615; not a room number',
   example: '301',
-};
-const timestamp = { type: 'string', format: 'date-time' };
+});
 const identity = {
   type: 'object',
   required: ['id', 'fullName'],
@@ -20,18 +28,6 @@ const room = {
 };
 const status = { type: 'string', enum: ['CHECKED_IN', 'CHECKED_OUT'] };
 const notes = { type: 'string', nullable: true, maxLength: 2000 };
-const json = (schema: object, example?: object) => ({
-  'application/json': { schema, ...(example ? { example } : {}) },
-});
-const envelope = (data: object) => ({
-  type: 'object',
-  required: ['success', 'message', 'data'],
-  properties: {
-    success: { type: 'boolean', enum: [true] },
-    message: { type: 'string' },
-    data,
-  },
-});
 const summary = {
   stayId: id,
   reservationId: id,
@@ -179,7 +175,6 @@ const detailExample = {
   checkoutStaff: null,
   transfers: [],
 };
-const error = (description: string) => ({ description, content: json(ref('Error')) });
 const errors = {
   400: error('Malformed JSON'),
   401: error('UNAUTHORIZED: missing, invalid or expired access token/session'),
@@ -202,26 +197,17 @@ const response = (schema: string, message: string, data: object) => ({
 });
 const base = (write: boolean) => ({
   tags: ['Stays'],
-  security: [{ bearerAuth: [] }],
+  security: bearerSecurity,
   'x-required-roles': [...stayPermissions[write ? 'write' : 'read']],
 });
-const path = (name: string) => ({ in: 'path', name, required: true, schema: id });
-const csrf = {
-  in: 'header',
-  name: 'X-CSRF-Protection',
-  required: true,
-  schema: { type: 'string', enum: ['1'], default: '1' },
-};
+const path = (name: string) => pathParam(name, id);
 const query = (name: string, schema: object, description: string) => ({
   in: 'query',
   name,
   schema,
   description,
 });
-const body = (schema: string, example: object) => ({
-  required: true,
-  content: json(ref(schema), example),
-});
+const body = (schema: string, example: object) => jsonBody(ref(schema), example);
 export const stayPaths = {
   '/stays': {
     get: {

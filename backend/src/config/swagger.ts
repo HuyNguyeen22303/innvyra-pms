@@ -13,16 +13,19 @@ import { platformPaths, platformSchemas } from './platform.openapi.js';
 import { hotelPaths, hotelSchemas } from './hotels.openapi.js';
 import { paymentQrPaths, paymentQrSchemas } from './payment-qr.openapi.js';
 
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
-const json = (schema: object) => ({ 'application/json': { schema } });
-const error = (description: string) => ({ description, content: json(ref('Error')) });
-const csrf = {
-  name: 'X-CSRF-Protection',
-  in: 'header',
-  required: true,
-  description: 'Required custom header for CSRF protection. Browser Origin must be allowlisted.',
-  schema: { type: 'string', enum: ['1'], default: '1' },
-};
+import {
+  bearerSecurity,
+  csrfHeaderWithDescription,
+  envelope,
+  error,
+  json,
+  jsonBody,
+  ref,
+} from './openapi-helpers.js';
+
+const csrf = csrfHeaderWithDescription(
+  'Required custom header for CSRF protection. Browser Origin must be allowlisted.',
+);
 const tokenResponse = {
   description: 'Success. Refresh token is set only in the HttpOnly cookie.',
   headers: {
@@ -32,24 +35,18 @@ const tokenResponse = {
         'innvyra_refresh; HttpOnly; Path=/api/v1/auth; SameSite per configuration; Secure in production',
     },
   },
-  content: json({
-    type: 'object',
-    required: ['success', 'message', 'data'],
-    properties: {
-      success: { type: 'boolean', enum: [true] },
-      message: { type: 'string' },
-      data: {
-        type: 'object',
-        required: ['accessToken', 'tokenType', 'expiresIn', 'user'],
-        properties: {
-          accessToken: { type: 'string' },
-          tokenType: { type: 'string', enum: ['Bearer'] },
-          expiresIn: { type: 'integer', example: 900 },
-          user: ref('CurrentUser'),
-        },
+  content: json(
+    envelope({
+      type: 'object',
+      required: ['accessToken', 'tokenType', 'expiresIn', 'user'],
+      properties: {
+        accessToken: { type: 'string' },
+        tokenType: { type: 'string', enum: ['Bearer'] },
+        expiresIn: { type: 'integer', example: 900 },
+        user: ref('CurrentUser'),
       },
-    },
-  }),
+    }),
+  ),
 };
 const emptySuccess = {
   description: 'Success',
@@ -223,18 +220,15 @@ export const openApiDocument = {
         summary: 'Create a staff session',
         security: [],
         parameters: [csrf],
-        requestBody: {
-          required: true,
-          content: json({
-            type: 'object',
-            additionalProperties: false,
-            required: ['username', 'password'],
-            properties: {
-              username: { type: 'string', minLength: 3, maxLength: 64, example: 'admin' },
-              password: { type: 'string', format: 'password', maxLength: 128 },
-            },
-          }),
-        },
+        requestBody: jsonBody({
+          type: 'object',
+          additionalProperties: false,
+          required: ['username', 'password'],
+          properties: {
+            username: { type: 'string', minLength: 3, maxLength: 64, example: 'admin' },
+            password: { type: 'string', format: 'password', maxLength: 128 },
+          },
+        }),
         responses: {
           200: tokenResponse,
           400: error('Malformed JSON'),
@@ -277,7 +271,7 @@ export const openApiDocument = {
       post: {
         tags: ['Authentication'],
         summary: 'Revoke the current session',
-        security: [{ bearerAuth: [] }],
+        security: bearerSecurity,
         parameters: [csrf],
         description:
           'Requires an unexpired access token. Clears the refresh cookie and invalidates this session immediately. Refresh first if the access token expired.',
@@ -301,7 +295,7 @@ export const openApiDocument = {
       get: {
         tags: ['Authentication'],
         summary: 'Get current server-side user',
-        security: [{ bearerAuth: [] }],
+        security: bearerSecurity,
         responses: {
           200: {
             description: 'Current user',
@@ -324,7 +318,7 @@ export const openApiDocument = {
       get: {
         tags: ['Authentication'],
         summary: 'Require the current ADMIN role',
-        security: [{ bearerAuth: [] }],
+        security: bearerSecurity,
         responses: {
           200: emptySuccess,
           401: error('Unauthorized'),

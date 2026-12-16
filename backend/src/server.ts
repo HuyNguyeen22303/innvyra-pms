@@ -30,25 +30,25 @@ async function main() {
     await getDummyPasswordHash();
     const maintenance = new PrismaMaintenanceRepository(prisma);
     const stopMaintenanceWorker = startMaintenanceWorker(new MaintenanceBlockService(maintenance));
-    const server = createApp(
+    const server = createApp({
       env,
-      new PrismaAuthRepository(prisma),
-      {
+      auth: new PrismaAuthRepository(prisma),
+      rooms: {
         roomTypes: new PrismaRoomTypeRepository(prisma),
         rooms: new PrismaRoomRepository(prisma),
       },
-      new PrismaGuestRepository(prisma),
-      new PrismaReservationRepository(prisma),
-      new PrismaStayRepository(prisma),
-      new PrismaBillingRepository(prisma),
-      { housekeeping: new PrismaHousekeepingRepository(prisma), maintenance },
-      new PrismaReportRepository(prisma),
-      new PrismaEmployeeRepository(prisma),
-      new PrismaInventoryRepository(prisma),
-      new PrismaPlatformAuthRepository(prisma),
-      new HotelManagementService(prisma),
-      new PrismaPaymentQrRepository(prisma),
-    ).listen(env.PORT, () => {
+      guests: new PrismaGuestRepository(prisma),
+      reservations: new PrismaReservationRepository(prisma),
+      stays: new PrismaStayRepository(prisma),
+      billing: new PrismaBillingRepository(prisma),
+      operations: { housekeeping: new PrismaHousekeepingRepository(prisma), maintenance },
+      reports: new PrismaReportRepository(prisma),
+      employees: new PrismaEmployeeRepository(prisma),
+      inventory: new PrismaInventoryRepository(prisma),
+      platformAuth: new PrismaPlatformAuthRepository(prisma),
+      hotels: new HotelManagementService(prisma),
+      paymentQr: new PrismaPaymentQrRepository(prisma),
+    }).listen(env.PORT, () => {
       console.info(`Innvyra PMS API listening on port ${env.PORT}`);
     });
     server.on('error', () => {

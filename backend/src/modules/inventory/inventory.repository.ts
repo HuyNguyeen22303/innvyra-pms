@@ -507,6 +507,11 @@ export class PrismaInventoryRepository {
     });
   }
 
+  async createMovements(data: Prisma.InventoryMovementCreateManyInput[]) {
+    if (!data.length) return { count: 0 };
+    return this.db.inventoryMovement.createMany({ data });
+  }
+
   async listMovements(hotelId: bigint, query: MovementQuery) {
     const range = await this.dateFilter(hotelId, query);
     const where: Prisma.InventoryMovementWhereInput = {

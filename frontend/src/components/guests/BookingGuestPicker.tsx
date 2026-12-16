@@ -9,7 +9,8 @@ import { Alert, App, Button, Form, Modal, Select, Space } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import { guestsApi } from "../../api/guests.api.ts";
 import type { GuestWarning } from "../../types/guests.types.ts";
-import { guestFormPayload } from "../../utils/guestForm.ts";
+import { guestFormPayload, type GuestFormValues } from "../../utils/guestForm.ts";
+import { getApiErrorMessage, getApiErrorStatus } from "../../utils/apiError.ts";
 import { GuestFormFields } from "./GuestFormFields.tsx";
 
 export function BookingGuestPicker({
@@ -28,7 +29,7 @@ export function BookingGuestPicker({
   const [open, setOpen] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [warnings, setWarnings] = useState<GuestWarning[]>([]);
-  const [form] = Form.useForm();
+  const [form] = Form.useForm<GuestFormValues>();
   const submitting = useRef(false);
   useEffect(() => {
     const timer = setTimeout(() => setTerm(search.trim()), 300);
@@ -97,11 +98,14 @@ export function BookingGuestPicker({
       form.resetFields();
       message.success("Đã lưu và chọn khách hàng cho đơn đặt phòng.");
     },
-    onError: (error: any) => {
-      if (!error.response || error.response.status >= 500) setUncertain(true);
+    onError: (error: unknown) => {
+      const status = getApiErrorStatus(error);
+      if (status === undefined || status >= 500) setUncertain(true);
       message.error(
-        error.response?.data?.error?.message ||
+        getApiErrorMessage(
+          error,
           "Chưa xác định được kết quả lưu hồ sơ. Kiểm tra lại trước khi tạo tiếp.",
+        ),
       );
     },
     onSettled: () => {

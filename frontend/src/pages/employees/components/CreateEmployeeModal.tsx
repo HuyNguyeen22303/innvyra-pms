@@ -30,8 +30,17 @@ import {
   type Role,
 } from '../../../types/employees.types.ts';
 import { generateSecurePassword } from '../../../utils/password.ts';
+import { getApiErrorCode, getApiErrorMessage } from '../../../utils/apiError.ts';
 
 const { Text, Paragraph } = Typography;
+
+interface CreateEmployeeFormValues {
+  fullName: string;
+  username: string;
+  email?: string;
+  password: string;
+  role: Role;
+}
 
 interface CreateEmployeeModalProps {
   open: boolean;
@@ -42,7 +51,7 @@ interface CreateEmployeeModalProps {
 
 export const CreateEmployeeModal: React.FC<CreateEmployeeModalProps> = ({ open, onClose }) => {
   const { message: appMessage } = AntdApp.useApp();
-  const [form] = Form.useForm();
+  const [form] = Form.useForm<CreateEmployeeFormValues>();
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
   const [generatedPassword, setGeneratedPassword] = useState<string>('');
@@ -65,9 +74,8 @@ export const CreateEmployeeModal: React.FC<CreateEmployeeModalProps> = ({ open, 
       queryClient.invalidateQueries({ queryKey: ['staff-directory-global'] });
       handleClose();
     },
-    onError: (err: any) => {
-      const code = err.response?.data?.error?.code || err.response?.data?.code;
-      const msg = code === 'SUBSCRIPTION_LIMIT_REACHED' ? 'Đã đạt hạn mức tài khoản hoạt động của gói. Liên hệ Innvyra để đổi gói.' : err.response?.data?.error?.message || err.response?.data?.message;
+    onError: (err: unknown) => {
+      const code = getApiErrorCode(err);
 
       if (code === 'SUBSCRIPTION_LIMIT_REACHED') {
         setErrorMessage('Đã đạt hạn mức tài khoản hoạt động của gói. Liên hệ Innvyra để đổi gói.');
@@ -78,9 +86,9 @@ export const CreateEmployeeModal: React.FC<CreateEmployeeModalProps> = ({ open, 
       } else if (code === 'INVALID_ROLE') {
         setErrorMessage('Vai trò không hợp lệ trong hệ thống.');
       } else if (code === 'FORBIDDEN') {
-        setErrorMessage('Bạn không có quyền quản lý hoặc tạo tài khoản cho vai trò có cấp bậc này (Role Hierarchy).');
+        setErrorMessage('Bạn không có quyền quản lý hoặc tạo tài khoản cho vai trò có cấp bậc này.');
       } else {
-        setErrorMessage(msg || 'Không thể tạo tài khoản nhân viên. Vui lòng kiểm tra lại thông tin.');
+        setErrorMessage(getApiErrorMessage(err, 'Không thể tạo tài khoản nhân viên. Vui lòng kiểm tra lại thông tin.'));
       }
     },
   });
@@ -99,7 +107,7 @@ export const CreateEmployeeModal: React.FC<CreateEmployeeModalProps> = ({ open, 
       return;
     }
     navigator.clipboard.writeText(currentPwd);
-    appMessage.success('Đã sao chép mật khẩu vào bộ nhớ tạm (Clipboard)!');
+    appMessage.success('Đã sao chép mật khẩu vào bộ nhớ tạm!');
   };
 
   const handleClose = () => {
@@ -109,7 +117,7 @@ export const CreateEmployeeModal: React.FC<CreateEmployeeModalProps> = ({ open, 
     onClose();
   };
 
-  const handleFinish = (values: any) => {
+  const handleFinish = (values: CreateEmployeeFormValues) => {
     setErrorMessage(null);
     createMutation.mutate({
       fullName: values.fullName,
@@ -164,7 +172,7 @@ export const CreateEmployeeModal: React.FC<CreateEmployeeModalProps> = ({ open, 
 
         <Form.Item
           name="username"
-          label="Tên đăng nhập (Username)"
+          label="Tên đăng nhập"
           rules={[
             { required: true, message: 'Vui lòng nhập tên đăng nhập' },
             { min: 3, message: 'Tên đăng nhập tối thiểu 3 ký tự' },

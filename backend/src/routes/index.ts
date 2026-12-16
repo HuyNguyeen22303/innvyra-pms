@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import type { Env } from '../config/env.js';
+import type { OperationsRepositories, RoomRepositories } from '../app.js';
 import { authRoutes } from '../modules/auth/auth.routes.js';
 import type { AuthService } from '../modules/auth/auth.service.js';
-import type { RoomRepositories } from '../app.js';
 import { roomTypeRoutes } from '../modules/room-types/room-type.routes.js';
 import { RoomTypeService } from '../modules/room-types/room-type.service.js';
 import { roomRoutes } from '../modules/rooms/room.routes.js';
@@ -20,7 +20,6 @@ import type { StayRepository } from '../modules/stays/stay.types.js';
 import type { BillingRepository } from '../modules/billing/billing.types.js';
 import { BillingService } from '../modules/billing/billing.service.js';
 import { billingRoutes } from '../modules/billing/billing.routes.js';
-import type { OperationsRepositories } from '../app.js';
 import { HousekeepingService } from '../modules/housekeeping/housekeeping.service.js';
 import { housekeepingRoutes } from '../modules/housekeeping/housekeeping.routes.js';
 import { MaintenanceService } from '../modules/maintenance/maintenance.service.js';
@@ -37,48 +36,70 @@ import { InventoryService } from '../modules/inventory/inventory.service.js';
 import { inventoryRoutes } from '../modules/inventory/inventory.routes.js';
 import { supplyWorkflowRoutes } from '../modules/inventory/supply-workflow.routes.js';
 
-export function apiRoutes(
-  service: AuthService,
-  env: Env,
-  rooms: RoomRepositories,
-  guests: GuestRepository,
-  reservations: ReservationRepository,
-  stays?: StayRepository,
-  billing?: BillingRepository,
-  operations?: OperationsRepositories,
-  reports?: ReportRepository,
-  employees?: EmployeeRepository,
-  inventory?: InventoryRepository,
-) {
+export type ApiRoutesDependencies = {
+  authService: AuthService;
+  env: Env;
+  rooms: RoomRepositories;
+  guests: GuestRepository;
+  reservations: ReservationRepository;
+  stays?: StayRepository | undefined;
+  billing?: BillingRepository | undefined;
+  operations?: OperationsRepositories | undefined;
+  reports?: ReportRepository | undefined;
+  employees?: EmployeeRepository | undefined;
+  inventory?: InventoryRepository | undefined;
+};
+
+export function apiRoutes(deps: ApiRoutesDependencies) {
+  const {
+    authService,
+    env,
+    rooms,
+    guests,
+    reservations,
+    stays,
+    billing,
+    operations,
+    reports,
+    employees,
+    inventory,
+  } = deps;
   const router = Router();
-  if (inventory?.workflow) router.use(supplyWorkflowRoutes(inventory.workflow, service, env));
-  router.use('/auth', authRoutes(service, env));
+  if (inventory?.workflow) router.use(supplyWorkflowRoutes(inventory.workflow, authService, env));
+  router.use('/auth', authRoutes(authService, env));
   if (employees)
-    router.use('/employees', employeeRoutes(new EmployeeService(employees), service, env));
+    router.use('/employees', employeeRoutes(new EmployeeService(employees), authService, env));
   if (inventory)
-    router.use('/inventory', inventoryRoutes(new InventoryService(inventory), service, env));
-  if (reports) router.use('/reports', reportRoutes(new ReportService(reports, env), service, env));
+    router.use('/inventory', inventoryRoutes(new InventoryService(inventory), authService, env));
+  if (reports)
+    router.use('/reports', reportRoutes(new ReportService(reports, env), authService, env));
   if (operations) {
     router.use(
       '/housekeeping',
-      housekeepingRoutes(new HousekeepingService(operations.housekeeping), service, env),
+      housekeepingRoutes(new HousekeepingService(operations.housekeeping), authService, env),
     );
     router.use(
       '/maintenance',
       maintenanceRoutes(
         new MaintenanceService(operations.maintenance),
         new MaintenanceBlockService(operations.maintenance),
-        service,
+        authService,
         env,
       ),
     );
   }
-  if (billing) router.use(billingRoutes(new BillingService(billing), service, env));
-  if (stays) router.use(stayRoutes(new StayService(stays), service, env));
+  if (billing) router.use(billingRoutes(new BillingService(billing), authService, env));
+  if (stays) router.use(stayRoutes(new StayService(stays), authService, env));
   // Register the literal availability route before rooms/:id.
-  router.use(reservationRoutes(new ReservationService(reservations, env), service, env));
-  router.use('/room-types', roomTypeRoutes(new RoomTypeService(rooms.roomTypes), service, env));
-  router.use('/rooms', roomRoutes(new RoomService(rooms.rooms), service, env));
-  router.use('/guests', guestRoutes(new GuestService(guests, new GuestCrypto(env)), service, env));
+  router.use(reservationRoutes(new ReservationService(reservations, env), authService, env));
+  router.use(
+    '/room-types',
+    roomTypeRoutes(new RoomTypeService(rooms.roomTypes), authService, env),
+  );
+  router.use('/rooms', roomRoutes(new RoomService(rooms.rooms), authService, env));
+  router.use(
+    '/guests',
+    guestRoutes(new GuestService(guests, new GuestCrypto(env)), authService, env),
+  );
   return router;
 }

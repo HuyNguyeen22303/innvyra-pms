@@ -1,11 +1,7 @@
-import { formatFolioMoney, moneyCentsToDecimal, parseMoneyCents } from '../../utils/folioSettlement.ts';
+import { moneyCentsToDecimal, parseMoneyCents } from '../../utils/folioSettlement.ts';
+import { formatVnd } from '../../utils/currency.ts';
 
-export const formatVnd = (value: string | number | undefined | null): string => {
-  if (typeof value === 'number')
-    return Number.isFinite(value) ? `${value.toLocaleString('vi-VN')}\u00A0₫` : '-';
-  if (typeof value !== 'string' || !/^-?\d+(?:\.\d{1,2})?$/.test(value)) return '-';
-  return formatFolioMoney(value).replace(' ₫', '\u00A0₫');
-};
+export { formatVnd };
 
 export const sumReportMoney = (...values: (string | null | undefined)[]) =>
   values.reduce((sum, value) => sum + parseMoneyCents(value ?? '0'), 0n);

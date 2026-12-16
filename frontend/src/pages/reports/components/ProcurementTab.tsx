@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Col,
+  Modal,
   Row,
   Space,
   Statistic,
@@ -19,7 +20,6 @@ import { money } from "../../../utils/subscriptions.ts";
 import { BarComparisonChart } from "../../../components/charts/BarComparisonChart.tsx";
 import { PaginatedSelect } from "../../../components/PaginatedSelect.tsx";
 import { SupplierSettlementPanel } from "../../inventory/components/SupplierSettlementPanel.tsx";
-import { Modal } from "antd";
 export function ProcurementTab({
   startDateStr,
   endDateStr,

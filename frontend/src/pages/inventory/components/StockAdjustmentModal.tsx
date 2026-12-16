@@ -70,7 +70,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
       onClose();
       onSuccess?.();
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       appMessage.error(getInventoryErrorMessage(err, 'Không thể thực hiện điều chỉnh tồn kho.'));
     },
   });
@@ -164,7 +164,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
 
           <Alert
             title="Lưu ý nghiệp vụ kiểm kê"
-            description="Số lượng thực tế sau khi xác nhận sẽ trở thành số lượng tồn kho mới của vật tư. Hệ thống sẽ tự động ghi nhận một giao dịch biến động kiểm kê (ADJUSTMENT)."
+            description="Số lượng thực tế sau khi xác nhận sẽ trở thành số lượng tồn kho mới của vật tư. Hệ thống sẽ tự động ghi nhận một giao dịch biến động kiểm kê."
             type="info"
             showIcon
             icon={<AlertOutlined />}

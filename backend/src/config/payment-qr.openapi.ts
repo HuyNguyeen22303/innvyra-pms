@@ -1,13 +1,18 @@
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
-const object = (properties: object, required = Object.keys(properties)) => ({
-  type: 'object',
-  additionalProperties: false,
-  properties,
-  required,
-});
-const id = { type: 'string', pattern: '^[1-9][0-9]*$' };
+import {
+  bearerSecurity,
+  csrfHeaderStrict as csrf,
+  idPathParam,
+  json,
+  jsonBody,
+  nullable,
+  positiveId as id,
+  ref,
+  strictObject as object,
+  strictPage,
+} from './openapi-helpers.js';
+
 const text = { type: 'string' };
-const nullableId = { ...id, nullable: true };
+const nullableId = nullable(id);
 const money = { type: 'string', pattern: '^[1-9][0-9]{0,12}(\\.0{1,2})?$', example: '300000.00' };
 const accountFields = {
   bankBin: { type: 'string', pattern: '^[0-9]{6}$' },
@@ -74,20 +79,13 @@ export const paymentQrSchemas = {
   }),
   QrCancelInput: object({ reason: { type: 'string', minLength: 1, maxLength: 2000 } }),
 };
-const csrf = {
-  in: 'header',
-  name: 'X-CSRF-Protection',
-  required: true,
-  schema: { type: 'string', enum: ['1'] },
-};
 const key = {
   in: 'header',
   name: 'Idempotency-Key',
   required: true,
   schema: { type: 'string', minLength: 8, maxLength: 128 },
 };
-const pathId = { in: 'path', name: 'id', required: true, schema: id };
-const json = (schema: object) => ({ 'application/json': { schema } });
+const pathId = idPathParam(id);
 function operation(
   summary: string,
   response: object,
@@ -96,7 +94,7 @@ function operation(
   return {
     tags: ['Payment QR'],
     summary,
-    security: [{ bearerAuth: [] }],
+    security: bearerSecurity,
     description:
       'Hotel-scoped. ADMIN, MANAGER, RECEPTIONIST, ACCOUNTANT; bank-account updates require ADMIN. QR is not proof of payment. No webhook or bank transfer is initiated.',
     parameters: [
@@ -114,7 +112,7 @@ function operation(
           ]
         : []),
     ],
-    ...(options.body ? { requestBody: { required: true, content: json(options.body) } } : {}),
+    ...(options.body ? { requestBody: jsonBody(options.body) } : {}),
     responses: {
       [options.created ? 201 : 200]: {
         description: 'Success',
@@ -157,15 +155,7 @@ export const paymentQrPaths = {
   '/reservations/{id}/payment-requests': {
     get: operation(
       'List QR request history for a reservation',
-      object({
-        items: { type: 'array', items: ref('QrRequest') },
-        pagination: object({
-          page: { type: 'integer' },
-          limit: { type: 'integer' },
-          total: { type: 'integer' },
-          totalPages: { type: 'integer' },
-        }),
-      }),
+      strictPage('QrRequest'),
       { path: true, list: true },
     ),
     post: operation(

@@ -25,6 +25,7 @@ import { useAuthStore } from '../../../store/authStore.ts';
 import { formatHotelDate } from '../../../utils/hotelDate.ts';
 import { inventoryApi } from '../../../api/inventory.api.ts';
 import { formatInventoryQuantity } from '../../../utils/inventoryQuantity.ts';
+import { InventoryCodeCell } from './InventoryCodeCell.tsx';
 import type {
   InventoryMovementView,
   InventoryMovementType,
@@ -82,8 +83,9 @@ export const InventoryMovementsTab: React.FC = () => {
       title: 'Mã VT',
       dataIndex: ['item', 'code'],
       key: 'itemCode',
-      width: 120,
-      render: (code) => <Text copyable strong style={{ whiteSpace: 'nowrap' }}>{code}</Text>,
+      width: 185,
+      ellipsis: { showTitle: false },
+      render: (code?: string) => <InventoryCodeCell code={code} strong />,
     },
     {
       title: 'Tên vật tư',
@@ -271,9 +273,9 @@ export const InventoryMovementsTab: React.FC = () => {
               allowClear
               options={[
                 { label: 'Tất cả loại giao dịch', value: undefined },
-                { label: 'Nhập kho (RECEIPT)', value: 'RECEIPT' },
-                { label: 'Xuất kho (ISSUE)', value: 'ISSUE' },
-                { label: 'Kiểm kê (ADJUSTMENT)', value: 'ADJUSTMENT' },
+                { label: 'Nhập kho', value: 'RECEIPT' },
+                { label: 'Xuất kho', value: 'ISSUE' },
+                { label: 'Kiểm kê / Điều chỉnh', value: 'ADJUSTMENT' },
               ]}
             />
 
@@ -302,7 +304,7 @@ export const InventoryMovementsTab: React.FC = () => {
         dataSource={movementList}
         rowKey="id"
         loading={isLoading}
-        scroll={{ x: 1500 }}
+        scroll={{ x: 1565 }}
         pagination={{
           current: page,
           pageSize,

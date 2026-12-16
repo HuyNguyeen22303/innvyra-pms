@@ -231,7 +231,7 @@ export function PaymentQrModal({
               useAuthStore.getState().user?.role === "ADMIN" ? (
                 <Link to="/hotel">Thiết lập tài khoản nhận chuyển khoản</Link>
               ) : (
-                "Liên hệ ADMIN khách sạn để thiết lập. Bạn vẫn có thể ghi nhận tiền đã nhận bằng thao tác thủ công."
+                "Liên hệ Quản trị viên khách sạn để thiết lập. Bạn vẫn có thể ghi nhận tiền đã nhận bằng thao tác thủ công."
               )
             }
           />

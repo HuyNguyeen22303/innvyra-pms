@@ -55,7 +55,7 @@ export const ServicesPage: React.FC = () => {
             label: (
               <Space>
                 <ShoppingOutlined />
-                <span>Yêu cầu Dịch vụ (Service Orders)</span>
+                <span>Yêu cầu Dịch vụ</span>
               </Space>
             ),
             children: <MemoizedServiceOrdersTab />,
@@ -65,7 +65,7 @@ export const ServicesPage: React.FC = () => {
             label: (
               <Space>
                 <AppstoreOutlined />
-                <span>Danh mục Dịch vụ (Catalog)</span>
+                <span>Danh mục Dịch vụ</span>
               </Space>
             ),
             children: <MemoizedServiceCatalogTab />,

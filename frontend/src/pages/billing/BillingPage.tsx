@@ -13,7 +13,7 @@ export const BillingPage: React.FC = () => {
         <Space align="center" size={10}>
           <BankOutlined style={{ fontSize: 26, color: '#1b4d3e' }} />
           <Title level={3} style={{ margin: 0, color: '#0f172a' }}>
-            Thu ngân & Quản lý Sổ công nợ Folio (Billing Management)
+            Thu ngân & Quản lý Folio
           </Title>
         </Space>
         <div style={{ marginTop: 4 }}>

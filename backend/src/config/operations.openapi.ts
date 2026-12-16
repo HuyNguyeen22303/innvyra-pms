@@ -6,25 +6,29 @@ import {
   requesters,
   technicians,
 } from '../modules/operations/operations.shared.js';
+import {
+  bearerSecurity,
+  csrfHeader,
+  error,
+  idPathParam,
+  idSchema,
+  json,
+  nullable,
+  queryParam,
+  ref,
+  strictEnvelope,
+  strictObject as object,
+  strictPage as page,
+  timestamp as time,
+} from './openapi-helpers.js';
 
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
-const id = {
-  type: 'string',
-  pattern: '^[1-9][0-9]{0,19}$',
+const id = idSchema({
   example: '301',
   description: 'Unsigned BIGINT decimal string, maximum 18446744073709551615',
-};
-const time = { type: 'string', format: 'date-time' };
+});
 const date = { type: 'string', format: 'date', example: '2026-11-01' };
 const text = { type: 'string', minLength: 1, maxLength: 2000 };
-const nullable = (value: object) => ({ ...value, nullable: true });
 const enumeration = (values: string[]) => ({ type: 'string', enum: values });
-const object = (properties: Record<string, object>, required = Object.keys(properties)) => ({
-  type: 'object',
-  additionalProperties: false,
-  properties,
-  required,
-});
 const hkStatus = enumeration([
   'PENDING',
   'IN_PROGRESS',
@@ -114,16 +118,6 @@ const blockFields = {
   releasedAt: nullable(time),
 };
 const history = { type: 'array', items: audit };
-const page = (name: string) =>
-  object({
-    items: { type: 'array', items: ref(name) },
-    pagination: object({
-      page: { type: 'integer' },
-      limit: { type: 'integer' },
-      total: { type: 'integer' },
-      totalPages: { type: 'integer' },
-    }),
-  });
 export const operationsSchemas = {
   HousekeepingTaskSummary: object(hkFields),
   HousekeepingTask: object({ ...hkFields, history }),
@@ -209,13 +203,8 @@ export const operationsSchemas = {
     },
   },
 };
-const parameter = (name: string, schema: object, description?: string) => ({
-  name,
-  in: 'query',
-  required: false,
-  schema,
-  ...(description ? { description } : {}),
-});
+const parameter = (name: string, schema: object, description?: string) =>
+  queryParam(name, schema, description ? { description } : undefined);
 const pagination = [
   parameter('page', { type: 'integer', minimum: 1, maximum: 1000000, default: 1 }),
   parameter('limit', { type: 'integer', minimum: 1, maximum: 100, default: 20 }),
@@ -260,8 +249,6 @@ const blockQuery = [
   parameter('toDate', date, 'Exclusive interval end'),
   parameter('sortBy', { ...enumeration(['startDate', 'createdAt']), default: 'startDate' }),
 ];
-const json = (schema: object) => ({ 'application/json': { schema } });
-const error = (description: string) => ({ description, content: json(ref('Error')) });
 const hkWorkflow =
   'Turnover MVP: DIRTY → CLEANING → INSPECTION → READY. Failed inspection requires notes, returns PENDING/DIRTY and retains audit history. Only the assignee starts/completes; ADMIN/MANAGER inspect. Occupancy is derived independently from active stays. No stayover cleaning.';
 const maintenanceWorkflow =
@@ -294,21 +281,12 @@ function add(
     tags: [tag],
     summary,
     description: `${workflow} Required roles: ${roles.join(', ')}. Current hotel only. HOUSEKEEPING sees only assigned tasks; TECHNICIAN sees only assigned tickets. Responses exclude guest data. Mutation bodies reject unknown fields. Actor and hotel come from authentication.`,
-    security: [{ bearerAuth: [] }],
+    security: bearerSecurity,
     'x-required-roles': roles,
     parameters: [
-      ...(path.includes('{id}') ? [{ name: 'id', in: 'path', required: true, schema: id }] : []),
+      ...(path.includes('{id}') ? [idPathParam(id)] : []),
       ...query,
-      ...(method !== 'get'
-        ? [
-            {
-              name: 'X-CSRF-Protection',
-              in: 'header',
-              required: true,
-              schema: { type: 'string', enum: ['1'], default: '1' },
-            },
-          ]
-        : []),
+      ...(method !== 'get' ? [csrfHeader] : []),
     ],
     ...(method !== 'get'
       ? { requestBody: { required: !!body, content: json(body ? ref(body) : object({})) } }
@@ -316,13 +294,7 @@ function add(
     responses: {
       [status]: {
         description: 'Success',
-        content: json(
-          object({
-            success: { type: 'boolean', enum: [true] },
-            message: { type: 'string' },
-            data: ref(response),
-          }),
-        ),
+        content: json(strictEnvelope(ref(response))),
       },
       400: error('Malformed JSON'),
       401: error('UNAUTHORIZED'),

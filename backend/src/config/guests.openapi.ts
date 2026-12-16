@@ -1,18 +1,21 @@
 import { DOCUMENT_TYPES, GUEST_GENDERS } from '../modules/guests/guest.schema.js';
 import { guestPermissions } from '../modules/guests/guest.types.js';
+import {
+  bearerSecurity as security,
+  csrfHeader as csrf,
+  error,
+  idPathParam,
+  idSchema,
+  json,
+  queryParam,
+  ref,
+  timestamp,
+} from './openapi-helpers.js';
 
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
-const json = (schema: object, example?: object) => ({
-  'application/json': { schema, ...(example ? { example } : {}) },
-});
-const error = (description: string) => ({ description, content: json(ref('Error')) });
-const id = {
-  type: 'string',
-  pattern: '^[1-9][0-9]{0,19}$',
+const id = idSchema({
   description: 'Unsigned BIGINT decimal string, maximum 18446744073709551615',
   example: '42',
-};
-const timestamp = { type: 'string', format: 'date-time' };
+});
 const text = (maxLength: number) => ({ type: 'string', nullable: true, minLength: 1, maxLength });
 const fields = {
   fullName: {
@@ -144,14 +147,7 @@ export const guestSchemas = {
     properties: { id, deletedAt: timestamp },
   },
 };
-const security = [{ bearerAuth: [] }];
-const csrf = {
-  name: 'X-CSRF-Protection',
-  in: 'header',
-  required: true,
-  schema: { type: 'string', enum: ['1'], default: '1' },
-};
-const idParam = { name: 'id', in: 'path', required: true, schema: id };
+const idParam = idPathParam(id);
 const readPolicy = `Roles: ${guestPermissions.read.join(', ')}. Every role, including ADMIN, is scoped to the current hotel from the authenticated session. ACCOUNTANT receives only id/fullName and cannot filter by nationality. HOUSEKEEPING and TECHNICIAN receive 403. Soft-deleted and foreign-hotel IDs have the same 404 as unknown IDs. Cache-Control: no-store.`;
 const writePolicy = `Roles: ${guestPermissions.write.join(', ')}. Hotel/actor/role come only from server authentication; ownership fields are rejected. Requires X-CSRF-Protection: 1 and allowlisted browser Origin. Duplicates by exact normalized name, phone, email or document hash/type within this hotel generate a warning, not a rejection or merge. Audit records contain actor, field names and action only. Guest and audit writes commit atomically.`;
 const errors = {
@@ -180,13 +176,8 @@ const response = (data: object, message: string, sample: object, withWarnings = 
     ...(withWarnings ? { warnings: [] } : {}),
   }),
 });
-const query = (name: string, schema: object, description: string) => ({
-  name,
-  in: 'query',
-  required: false,
-  schema,
-  description,
-});
+const query = (name: string, schema: object, description: string) =>
+  queryParam(name, schema, { description });
 const notFound = error(
   'GUEST_NOT_FOUND for missing, deleted and other-hotel IDs; does not reveal foreign records',
 );

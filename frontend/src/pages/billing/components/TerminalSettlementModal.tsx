@@ -23,6 +23,7 @@ import {
   terminalSettlementAmounts,
   validFinalCharge,
 } from "../../../utils/folioSettlement.ts";
+import { getApiErrorCode, getApiErrorMessage } from "../../../utils/apiError.ts";
 
 interface Props {
   folioId: string;
@@ -76,12 +77,14 @@ export function TerminalSettlementModal({
       );
       onSettled(data);
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
       message.error(
-        error.response?.data?.error?.message ||
+        getApiErrorMessage(
+          error,
           "Chưa xác nhận được kết quả. Gửi lại cùng thông tin để kiểm tra.",
+        ),
       );
-      if (error.response?.data?.error?.code === "SETTLEMENT_STALE") {
+      if (getApiErrorCode(error) === "SETTLEMENT_STALE") {
         form.setFieldValue("confirmedReviewed", false);
         void preview.refetch();
       }

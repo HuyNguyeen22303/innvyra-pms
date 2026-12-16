@@ -95,7 +95,8 @@ export async function postStockIssue(
     preparedLines,
   );
 
-  // Decrease stock and create movements for aggregated items
+  // Decrease stock and batch movement inserts for aggregated items
+  const movements: Prisma.InventoryMovementCreateManyInput[] = [];
   for (const [id, reqQty] of requestedQuantities.entries()) {
     const item = itemMap.get(id)!;
     const prevStock = item.currentStock;
@@ -113,7 +114,7 @@ export async function postStockIssue(
       currentStock: newStock,
     });
 
-    await repo.createMovement({
+    movements.push({
       hotelId: scope.hotelId,
       itemId: id,
       type: 'ISSUE',
@@ -127,6 +128,7 @@ export async function postStockIssue(
       createdBy: scope.actorId,
     });
   }
+  await repo.createMovements(movements);
 
   return issueView(issue);
 }

@@ -74,8 +74,8 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = React.memo(({
       value1: Math.max(0, parseFloat(item.cashPayments || '0')),
       value2: Math.max(0, parseFloat(item.bankTransferPayments || '0')),
       tooltipTitle: groupBy === 'month' ? `Tháng ${dayjs(item.date).format('MM/YYYY')}` : `Ngày ${dayjs(item.date).format('DD/MM/YYYY')}`,
-      tooltipText1: `Tiền mặt (CASH): ${formatVnd(item.cashPayments)}`,
-      tooltipText2: `Chuyển khoản (BANK): ${formatVnd(item.bankTransferPayments)}`,
+      tooltipText1: `Tiền mặt: ${formatVnd(item.cashPayments)}`,
+      tooltipText2: `Chuyển khoản: ${formatVnd(item.bankTransferPayments)}`,
     }));
   }, [pay?.series, groupBy]);
 
@@ -83,8 +83,8 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = React.memo(({
     const data: DonutSlice[] = [];
     const cashNum = parseFloat(summary?.cashPayments || '0');
     const bankNum = parseFloat(summary?.bankTransferPayments || '0');
-    if (cashNum > 0) data.push({ key: 'cash', label: 'Tiền mặt (CASH)', value: cashNum, color: '#389e0d', displayValue: formatVnd(summary?.cashPayments) });
-    if (bankNum > 0) data.push({ key: 'bank', label: 'Chuyển khoản (BANK)', value: bankNum, color: '#096dd9', displayValue: formatVnd(summary?.bankTransferPayments) });
+    if (cashNum > 0) data.push({ key: 'cash', label: 'Tiền mặt', value: cashNum, color: '#389e0d', displayValue: formatVnd(summary?.cashPayments) });
+    if (bankNum > 0) data.push({ key: 'bank', label: 'Chuyển khoản', value: bankNum, color: '#096dd9', displayValue: formatVnd(summary?.bankTransferPayments) });
     return data;
   }, [summary?.cashPayments, summary?.bankTransferPayments]);
 
@@ -98,14 +98,14 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = React.memo(({
         render: (d) => <Text strong>{d}</Text>,
       },
       {
-        title: 'Tiền mặt (CASH)',
+        title: 'Tiền mặt',
         dataIndex: 'cashPayments',
         key: 'cashPayments',
         align: 'right',
         render: (val) => <Text>{formatVnd(val)}</Text>,
       },
       {
-        title: 'Chuyển khoản (BANK_TRANSFER)',
+        title: 'Chuyển khoản',
         dataIndex: 'bankTransferPayments',
         key: 'bankTransferPayments',
         align: 'right',
@@ -119,7 +119,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = React.memo(({
         render: (val) => <Text style={{ color: '#096dd9' }}>{formatVnd(val)}</Text>,
       },
       {
-        title: 'Tiền hoàn trả (Refund)',
+        title: 'Tiền hoàn trả',
         dataIndex: 'successfulRefunds',
         key: 'successfulRefunds',
         align: 'right',
@@ -168,8 +168,8 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = React.memo(({
             buttonStyle="solid"
           >
             <Radio.Button value="ALL">Tất cả phương thức</Radio.Button>
-            <Radio.Button value="CASH">Tiền mặt (CASH)</Radio.Button>
-            <Radio.Button value="BANK_TRANSFER">Chuyển khoản (BANK)</Radio.Button>
+            <Radio.Button value="CASH">Tiền mặt</Radio.Button>
+            <Radio.Button value="BANK_TRANSFER">Chuyển khoản</Radio.Button>
           </Radio.Group>
         </Space>
       </div>
@@ -182,7 +182,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = React.memo(({
             styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
           >
             <Statistic
-              title={<Text strong style={{ color: '#595959' }}>Thực thu ròng (Net Cash)</Text>}
+              title={<Text strong style={{ color: '#595959' }}>Thực thu ròng</Text>}
               value={formatVnd(summary?.netCashCollected)}
               styles={{ content: { color: '#1b4d3e', fontWeight: 600, fontSize: 20 } }}
             />
@@ -198,7 +198,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = React.memo(({
             styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
           >
             <Statistic
-              title={<Text strong style={{ color: '#595959' }}>Thu tiền mặt (CASH)</Text>}
+              title={<Text strong style={{ color: '#595959' }}>Thu tiền mặt</Text>}
               value={formatVnd(summary?.cashPayments)}
               styles={{ content: { color: '#389e0d', fontWeight: 600, fontSize: 20 } }}
             />
@@ -214,7 +214,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = React.memo(({
             styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
           >
             <Statistic
-              title={<Text strong style={{ color: '#595959' }}>Thu Chuyển khoản (BANK)</Text>}
+              title={<Text strong style={{ color: '#595959' }}>Thu chuyển khoản</Text>}
               value={formatVnd(summary?.bankTransferPayments)}
               styles={{ content: { color: '#096dd9', fontWeight: 600, fontSize: 20 } }}
             />
@@ -230,7 +230,7 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = React.memo(({
             styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
           >
             <Statistic
-              title={<Text strong style={{ color: '#595959' }}>Tiền hoàn trả (Refunds)</Text>}
+              title={<Text strong style={{ color: '#595959' }}>Tiền hoàn trả</Text>}
               value={formatVnd(summary?.successfulRefunds)}
               styles={{ content: { color: '#cf1322', fontWeight: 600, fontSize: 20 } }}
             />
@@ -259,8 +259,8 @@ export const PaymentsTab: React.FC<PaymentsTabProps> = React.memo(({
           >
             <BarComparisonChart
               data={paymentChartData}
-              series1Label="Tiền mặt (CASH)"
-              series2Label="Chuyển khoản (BANK)"
+              series1Label="Tiền mặt"
+              series2Label="Chuyển khoản"
               series1Color="#389e0d"
               series2Color="#096dd9"
               valueFormatter={formatVndNumber}

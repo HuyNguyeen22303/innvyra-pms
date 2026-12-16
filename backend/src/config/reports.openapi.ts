@@ -5,17 +5,19 @@ import {
   reservationFields,
 } from '../modules/reports/report.mapper.js';
 import { reportRoles } from '../modules/reports/report.service.js';
+import {
+  bearerSecurity,
+  error,
+  json,
+  queryParam,
+  ref,
+  strictEnvelope,
+  strictObject as obj,
+  timestamp,
+} from './openapi-helpers.js';
 
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
-const obj = (properties: object, required = Object.keys(properties)) => ({
-  type: 'object',
-  properties,
-  required,
-  additionalProperties: false,
-});
 const integer = { type: 'integer', minimum: 0 };
 const date = { type: 'string', format: 'date' };
-const timestamp = { type: 'string', format: 'date-time' };
 const text = { type: 'string' };
 const amount = {
   type: 'string',
@@ -270,13 +272,8 @@ export const reportSchemas = {
   }),
 };
 
-const param = (name: string, schema: object, required = false, description = '') => ({
-  name,
-  in: 'query',
-  required,
-  schema,
-  description,
-});
+const param = (name: string, schema: object, required = false, description = '') =>
+  queryParam(name, schema, { required, description });
 const periodParams = [
   param('startDate', date, true, 'Inclusive hotel business date.'),
   param(
@@ -305,20 +302,19 @@ const method = param(
   'Filters cash activity only. Cumulative balance always includes ALL methods.',
 );
 const errors = Object.fromEntries(
-  [
-    ['401', 'UNAUTHORIZED: JWT missing, expired, or session revoked.'],
-    ['403', 'FORBIDDEN / REPORT_ACCESS_DENIED: role lacks permission.'],
-    ['404', 'HOTEL_NOT_FOUND / ROOM_TYPE_NOT_FOUND.'],
+  (
     [
-      '422',
-      'VALIDATION_ERROR, INVALID_REPORT_DATE_RANGE, REPORT_RANGE_TOO_LARGE. Strict query whitelist rejects invalid dates, filters, sorting and unsupported types.',
-    ],
-    ['503', 'HOTEL_TIMEZONE_INVALID.'],
-    ['500', 'Sanitized internal error; no SQL or stack trace.'],
-  ].map(([code, description]) => [
-    code,
-    { description, content: { 'application/json': { schema: ref('Error') } } },
-  ]),
+      ['401', 'UNAUTHORIZED: JWT missing, expired, or session revoked.'],
+      ['403', 'FORBIDDEN / REPORT_ACCESS_DENIED: role lacks permission.'],
+      ['404', 'HOTEL_NOT_FOUND / ROOM_TYPE_NOT_FOUND.'],
+      [
+        '422',
+        'VALIDATION_ERROR, INVALID_REPORT_DATE_RANGE, REPORT_RANGE_TOO_LARGE. Strict query whitelist rejects invalid dates, filters, sorting and unsupported types.',
+      ],
+      ['503', 'HOTEL_TIMEZONE_INVALID.'],
+      ['500', 'Sanitized internal error; no SQL or stack trace.'],
+    ] as const
+  ).map(([code, description]) => [code, error(description)]),
 );
 const exampleCommon = {
   period: { startDate: '2026-10-01', endDate: '2026-10-02', endExclusive: true },
@@ -384,21 +380,16 @@ const get = (
     tags: ['Reports'],
     summary,
     description: `${description} Required roles: ${reportRoles[type].join(', ')}. Hotel scope comes from the authenticated session; hotelId/role query fields are rejected. Read-only consistent snapshot, no guest PII.`,
-    security: [{ bearerAuth: [] }],
+    security: bearerSecurity,
     parameters,
     responses: {
       200: {
         description: 'Report generated successfully',
-        content: {
-          'application/json': {
-            schema: obj({
-              success: { type: 'boolean', enum: [true] },
-              message: text,
-              data: ref(schema),
-            }),
-            example: { success: true, message: 'Report generated successfully', data: example },
-          },
-        },
+        content: json(strictEnvelope(ref(schema)), {
+          success: true,
+          message: 'Report generated successfully',
+          data: example,
+        }),
       },
       ...errors,
     },
@@ -424,20 +415,12 @@ export const reportPaths = {
     get: {
       tags: ['Reports'],
       summary: 'Get the maximum report period',
-      security: [{ bearerAuth: [] }],
+      security: bearerSecurity,
       parameters: [],
       responses: {
         200: {
           description: 'Report configuration',
-          content: {
-            'application/json': {
-              schema: obj({
-                success: { type: 'boolean', enum: [true] },
-                message: text,
-                data: obj({ maxDays: { type: 'integer', minimum: 1, maximum: 366 } }),
-              }),
-            },
-          },
+          content: json(strictEnvelope(obj({ maxDays: { type: 'integer', minimum: 1, maximum: 366 } }))),
         },
         ...errors,
       },
@@ -639,7 +622,7 @@ export const reportPaths = {
       summary: 'Export bounded report series as CSV',
       description:
         'ADMIN/MANAGER: all four types; ACCOUNTANT: revenue/payments only. UTF-8 BOM, quoted cells, exact Decimal strings, formula-prefix protection. No temporary files. Same scope/filters/definitions/limitations as JSON. Maximum REPORT_EXPORT_MAX_ROWS (default 366), in addition to REPORT_MAX_DAYS. Null metrics become blank, never zero. CSV contains period/grouping/quality metadata on every row; it exports series, not cumulative folio balances.',
-      security: [{ bearerAuth: [] }],
+      security: bearerSecurity,
       parameters: [
         param(
           'type',

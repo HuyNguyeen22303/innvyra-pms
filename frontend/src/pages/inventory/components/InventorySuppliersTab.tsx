@@ -98,7 +98,7 @@ export const InventorySuppliersTab: React.FC = () => {
       createForm.resetFields();
       queryClient.invalidateQueries({ queryKey: ['inventory', 'suppliers'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       appMessage.error(getInventoryErrorMessage(err, 'Không thể tạo nhà cung cấp.'));
     },
   });
@@ -112,7 +112,7 @@ export const InventorySuppliersTab: React.FC = () => {
       setEditingSupplier(null);
       queryClient.invalidateQueries({ queryKey: ['inventory', 'suppliers'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       appMessage.error(getInventoryErrorMessage(err, 'Không thể cập nhật nhà cung cấp.'));
     },
   });
@@ -123,7 +123,7 @@ export const InventorySuppliersTab: React.FC = () => {
       appMessage.success('Đã ngừng hoạt động nhà cung cấp!');
       queryClient.invalidateQueries({ queryKey: ['inventory', 'suppliers'] });
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       appMessage.error(getInventoryErrorMessage(err, 'Không thể ngừng hoạt động nhà cung cấp.'));
     },
   });

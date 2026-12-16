@@ -767,6 +767,13 @@ export function memoryInventory() {
       };
     },
 
+    async createMovements(data: Prisma.InventoryMovementCreateManyInput[]) {
+      for (const entry of data) {
+        await this.createMovement(entry);
+      }
+      return { count: data.length };
+    },
+
     async listMovements(hotelId: bigint, query: MovementQuery) {
       let filtered = [...movements.values()].filter((m) => m.hotelId === hotelId);
       if (query.itemId) {

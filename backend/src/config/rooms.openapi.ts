@@ -6,28 +6,27 @@ import {
 } from '../modules/room-types/room-type.schema.js';
 import { roomCreateBody, roomUpdateBody, roomListQuery } from '../modules/rooms/room.schema.js';
 import { ROLE_CODES } from '../shared/types/roles.js';
+import {
+  bearerSecurity,
+  csrfHeaderWithDescription,
+  envelope,
+  error,
+  idPathParam,
+  idSchema,
+  json,
+  ref,
+  timestamp,
+} from './openapi-helpers.js';
 
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
-const json = (schema: object, example?: object) => ({
-  'application/json': { schema, ...(example ? { example } : {}) },
-});
-const error = (description: string) => ({ description, content: json(ref('Error')) });
 const schema = (value: z.ZodType) => z.toJSONSchema(value, { target: 'openapi-3.0', io: 'input' });
-const id = {
-  type: 'string',
-  pattern: '^[1-9][0-9]{0,19}$',
+const id = idSchema({
   description: 'Positive unsigned BIGINT, maximum 18446744073709551615',
   example: '1',
-};
-const timestamp = { type: 'string', format: 'date-time' };
-const csrf = {
-  name: 'X-CSRF-Protection',
-  in: 'header',
-  required: true,
-  schema: { type: 'string', enum: ['1'], default: '1' },
-  description: 'Required for writes; browser Origin must be allowlisted.',
-};
-const idParam = { name: 'id', in: 'path', required: true, schema: id };
+});
+const csrf = csrfHeaderWithDescription(
+  'Required for writes; browser Origin must be allowlisted.',
+);
+const idParam = idPathParam(id);
 const pagination = {
   type: 'object',
   required: ['page', 'limit', 'total', 'totalPages'],
@@ -66,12 +65,6 @@ const roomExample = {
   createdAt: '2026-10-14T00:00:00.000Z',
   updatedAt: '2026-10-14T00:00:00.000Z',
 };
-const envelope = (data: object) => ({
-  type: 'object',
-  required: ['success', 'message', 'data'],
-  properties: { success: { type: 'boolean', enum: [true] }, message: { type: 'string' }, data },
-});
-
 export const roomSchemas = {
   CreateRoomType: {
     ...schema(roomTypeCreateBody),
@@ -186,7 +179,7 @@ function operations(name: 'RoomType' | 'Room', tag: string, query: z.ZodType, ex
       data: example,
     }),
   });
-  const security = [{ bearerAuth: [] }];
+  const security = bearerSecurity;
   const deactivation =
     name === 'RoomType'
       ? 'Sets isActive=false. Returns 409 while active rooms reference the type. Inactive room references and all history remain. Repeating succeeds.'

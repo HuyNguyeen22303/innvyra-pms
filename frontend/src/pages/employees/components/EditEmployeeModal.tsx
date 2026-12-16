@@ -25,8 +25,16 @@ import {
   type UpdateEmployeeDto,
   type Role,
 } from '../../../types/employees.types.ts';
+import { getApiErrorCode, getApiErrorMessage } from '../../../utils/apiError.ts';
 
 const { Paragraph } = Typography;
+
+interface EditEmployeeFormValues {
+  username?: string;
+  fullName: string;
+  email?: string;
+  role: Role;
+}
 
 interface EditEmployeeModalProps {
   open: boolean;
@@ -40,7 +48,7 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   onClose,
 }) => {
   const { message: appMessage } = AntdApp.useApp();
-  const [form] = Form.useForm();
+  const [form] = Form.useForm<EditEmployeeFormValues>();
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -77,18 +85,17 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
       queryClient.invalidateQueries({ queryKey: ['staff-directory-global'] });
       handleClose();
     },
-    onError: (err: any) => {
-      const code = err.response?.data?.error?.code || err.response?.data?.code;
-      const msg = err.response?.data?.error?.message || err.response?.data?.message;
+    onError: (err: unknown) => {
+      const code = getApiErrorCode(err);
 
       if (code === 'EMAIL_EXISTS') {
         setErrorMessage('Địa chỉ email này đã được sử dụng bởi một nhân viên khác.');
       } else if (code === 'INVALID_ROLE') {
         setErrorMessage('Vai trò không hợp lệ trong hệ thống.');
       } else if (code === 'FORBIDDEN') {
-        setErrorMessage('Bạn không có quyền quản lý hoặc đổi vai trò cho nhân viên này (Role Hierarchy).');
+        setErrorMessage('Bạn không có quyền quản lý hoặc đổi vai trò cho nhân viên này.');
       } else {
-        setErrorMessage(msg || 'Không thể cập nhật nhân viên. Vui lòng thử lại.');
+        setErrorMessage(getApiErrorMessage(err, 'Không thể cập nhật nhân viên. Vui lòng thử lại.'));
       }
     },
   });
@@ -99,7 +106,7 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
     onClose();
   };
 
-  const handleFinish = (values: any) => {
+  const handleFinish = (values: EditEmployeeFormValues) => {
     if (!employee) return;
     setErrorMessage(null);
 
@@ -155,7 +162,7 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
       )}
 
       <Form form={form} layout="vertical" onFinish={handleFinish}>
-        <Form.Item label="Tên đăng nhập (Username)" name="username">
+        <Form.Item label="Tên đăng nhập" name="username">
           <Input disabled style={{ backgroundColor: '#f1f5f9', color: '#475569', fontWeight: 600 }} />
         </Form.Item>
 

@@ -1,12 +1,24 @@
 import { billingPermissions, type BillingPermission } from '../modules/billing/billing.types.js';
+import {
+  bearerSecurity,
+  csrfHeader as csrf,
+  error,
+  idSchema,
+  json,
+  jsonBody,
+  pathParam,
+  queryParam as query,
+  ref,
+  strictEnvelope as envelope,
+  strictObject as object,
+  strictPage as page,
+  timestamp as date,
+} from './openapi-helpers.js';
 
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
-const id = {
-  type: 'string',
-  pattern: '^[1-9][0-9]{0,19}$',
+const id = idSchema({
   example: '101',
   description: 'Unsigned BIGINT, maximum 18446744073709551615',
-};
+});
 const money = {
   type: 'string',
   pattern: '^(0|[1-9][0-9]{0,15})(\\.0{1,2})?$',
@@ -19,15 +31,8 @@ const total = {
   example: '450000.00',
   description: 'Exact Decimal string; negative outstanding is surfaced, never clamped.',
 };
-const date = { type: 'string', format: 'date-time' };
 const reason = { type: 'string', minLength: 1, maxLength: 2000 };
 const nullableText = { type: 'string', nullable: true, maxLength: 2000 };
-const object = (properties: object, required = Object.keys(properties)) => ({
-  type: 'object',
-  additionalProperties: false,
-  required,
-  properties,
-});
 const serviceFields = {
   code: { type: 'string', pattern: '^[A-Z0-9][A-Z0-9_-]{0,39}$' },
   name: { type: 'string', minLength: 1, maxLength: 150 },
@@ -219,23 +224,7 @@ export const billingSchemas = {
     ],
   ),
 };
-const json = (schema: object, example?: object) => ({
-  'application/json': { schema, ...(example ? { example } : {}) },
-});
-const envelope = (data: object) =>
-  object({ success: { type: 'boolean', enum: [true] }, message: { type: 'string' }, data });
-const page = (schema: string) =>
-  object({
-    items: { type: 'array', items: ref(schema) },
-    pagination: object({
-      page: { type: 'integer' },
-      limit: { type: 'integer' },
-      total: { type: 'integer' },
-      totalPages: { type: 'integer' },
-    }),
-  });
-const param = (name: string) => ({ name, in: 'path', required: true, schema: id });
-const query = (name: string, schema: object) => ({ name, in: 'query', required: false, schema });
+const param = (name: string) => pathParam(name, id);
 const paging = [
   query('page', { type: 'integer', minimum: 1, maximum: 1000000, default: 1 }),
   query('limit', { type: 'integer', minimum: 1, maximum: 100, default: 20 }),
@@ -244,12 +233,6 @@ const sorting = (fields: string[], defaultField: string) => [
   query('sortBy', { type: 'string', enum: fields, default: defaultField }),
   query('sortOrder', { type: 'string', enum: ['asc', 'desc'], default: 'asc' }),
 ];
-const csrf = {
-  name: 'X-CSRF-Protection',
-  in: 'header',
-  required: true,
-  schema: { type: 'string', enum: ['1'], default: '1' },
-};
 const key = {
   name: 'Idempotency-Key',
   in: 'header',
@@ -389,7 +372,7 @@ function operation(
     tags: [tag],
     summary,
     description: `${description} Required roles: ${billingPermissions[permission].join(', ')}. Scope comes from the authenticated staff's current hotel. Unknown fields are rejected.`,
-    security: [{ bearerAuth: [] }],
+    security: bearerSecurity,
     'x-required-roles': billingPermissions[permission],
     parameters: [
       ...(options.params ?? []).map(param),
@@ -399,13 +382,10 @@ function operation(
     ],
     ...(options.mutation
       ? {
-          requestBody: {
-            required: true,
-            content: json(
-              typeof options.body === 'string' ? ref(options.body) : (options.body ?? object({})),
-              options.example ?? {},
-            ),
-          },
+          requestBody: jsonBody(
+            typeof options.body === 'string' ? ref(options.body) : (options.body ?? object({})),
+            options.example ?? {},
+          ),
         }
       : {}),
     responses: {
@@ -427,7 +407,7 @@ function operation(
           409: 'Business conflict: FOLIO_NOT_OPEN, FOLIO_UNSETTLED, FOLIO_PENDING_ACTIVITY, STAYS_NOT_FINISHED, RESERVATION_NOT_TERMINAL, SETTLEMENT_STALE, SERVICE_INACTIVE, INVALID_ORDER_STATUS, INSUFFICIENT_OUTSTANDING_BALANCE, REFUND_AMOUNT_EXCEEDED, REFUND_EXCEEDS_SETTLEMENT, REFUND_NOT_ALLOWED, IDEMPOTENCY_CONFLICT or FINANCIAL_CONFLICT',
           422: 'VALIDATION_ERROR, INVALID_IDEMPOTENCY_KEY, INVALID_PAYMENT_AMOUNT or REFUND_REFERENCE_REQUIRED',
           500: 'Sanitized internal error; no SQL, credentials or stack traces',
-        }).map(([code, description]) => [code, { description, content: json(ref('Error')) }]),
+        }).map(([code, description]) => [code, error(description)]),
       ),
     },
   };

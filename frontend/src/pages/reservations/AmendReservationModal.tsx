@@ -40,22 +40,17 @@ import {
   prepareAmendmentAttempt,
   type MutationAttempt,
 } from '../../utils/reservationAmendments.ts';
+import { formatVndCurrency as formatCurrency } from '../../utils/currency.ts';
 
 const { Text } = Typography;
 
-const VND_FORMATTER = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
-const formatCurrency = (amount: string | number): string => {
-  const num = typeof amount === 'string' ? parseFloat(amount) : amount;
-  return Number.isNaN(num) ? '0 ₫' : VND_FORMATTER.format(num);
-};
-
 const SOURCE_OPTIONS: Array<{ label: string; value: BookingSource }> = [
-  { label: 'Trực tiếp (DIRECT)', value: 'DIRECT' },
-  { label: 'Điện thoại (PHONE)', value: 'PHONE' },
-  { label: 'Email (EMAIL)', value: 'EMAIL' },
-  { label: 'Khách vãng lai (WALK_IN)', value: 'WALK_IN' },
-  { label: 'Đại lý / OTA (AGENT)', value: 'AGENT' },
-  { label: 'Khác (OTHER)', value: 'OTHER' },
+  { label: 'Trực tiếp', value: 'DIRECT' },
+  { label: 'Điện thoại', value: 'PHONE' },
+  { label: 'Email', value: 'EMAIL' },
+  { label: 'Khách vãng lai', value: 'WALK_IN' },
+  { label: 'Đại lý / OTA', value: 'AGENT' },
+  { label: 'Khác', value: 'OTHER' },
 ];
 
 export interface AmendReservationModalProps {
@@ -504,7 +499,7 @@ export const AmendReservationModal: React.FC<AmendReservationModalProps> = ({
                   type="warning"
                   showIcon
                   title={`Khách đã cọc vượt tổng tiền mới — Cần hoàn trả ${formatCurrency(preview.folioImpact.refundDue)}`}
-                  description="Sau khi Quản lý/Admin xác nhận sửa đơn, Folio sẽ ghi nhận bút toán CREDIT âm dư nợ để Thu ngân thực hiện hoàn tiền từ phiếu thu gốc."
+                  description="Sau khi Quản lý/Quản trị viên xác nhận sửa đơn, Folio sẽ ghi nhận bút toán ghi có âm dư nợ để Thu ngân thực hiện hoàn tiền từ phiếu thu gốc."
                 />
               )}
 

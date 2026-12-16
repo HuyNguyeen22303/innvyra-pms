@@ -34,19 +34,24 @@ import { billingApi } from '../../../api/billing.api.ts';
 import { useAuthStore } from '../../../store/authStore.ts';
 import { DebouncedSearchInput } from '../../../components/DebouncedSearchInput.tsx';
 import { useIdlePreload } from '../../../hooks/useIdlePreload.ts';
+import { formatVndCurrency as formatVND } from '../../../utils/currency.ts';
+import { getApiErrorMessage } from '../../../utils/apiError.ts';
 import type {
   ServiceItem,
   CreateServiceDto,
   UpdateServiceDto,
 } from '../../../types/billing.types.ts';
 
-const { Text } = Typography;
+interface ServiceFormValues {
+  code: string;
+  name: string;
+  unit: string;
+  price: number;
+  description?: string | null;
+  isActive?: boolean;
+}
 
-const formatVND = (amount: string | number | null | undefined): string => {
-  if (!amount) return '0 ₫';
-  const num = typeof amount === 'string' ? parseFloat(amount) : amount;
-  return isNaN(num) ? '0 ₫' : num.toLocaleString('vi-VN') + ' ₫';
-};
+const { Text } = Typography;
 
 interface ServiceCatalogTableProps {
   columns: ColumnsType<ServiceItem>;
@@ -88,7 +93,7 @@ export const ServiceCatalogTab: React.FC = () => {
 
   // Filter States
   const [search, setSearch] = useState<string>('');
-  const [activeFilter, setActiveFilter] = useState<string>('all');
+  const [activeFilter, setActiveFilter] = useState<'all' | 'true' | 'false'>('all');
   const [page, setPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(20);
 
@@ -103,8 +108,8 @@ export const ServiceCatalogTab: React.FC = () => {
   const preloadCreate = useIdlePreload(900);
   const preloadEdit = useIdlePreload(1800);
 
-  const [createForm] = Form.useForm();
-  const [editForm] = Form.useForm();
+  const [createForm] = Form.useForm<ServiceFormValues>();
+  const [editForm] = Form.useForm<ServiceFormValues>();
 
   // Query Services
   const {
@@ -118,7 +123,7 @@ export const ServiceCatalogTab: React.FC = () => {
         page,
         limit: pageSize,
         search: search.trim() || undefined,
-        isActive: activeFilter === 'all' ? undefined : (activeFilter as any),
+        isActive: activeFilter === 'all' ? undefined : activeFilter,
         sortBy: 'name',
         sortOrder: 'asc',
       }),
@@ -147,10 +152,8 @@ export const ServiceCatalogTab: React.FC = () => {
       createForm.resetFields();
       queryClient.invalidateQueries({ queryKey: ['billing-services'] });
     },
-    onError: (err: any) => {
-      const details = err.response?.data?.details;
-      const detailMsg = Array.isArray(details) && details.length > 0 ? details[0].message : null;
-      appMessage.error(detailMsg || err.response?.data?.message || 'Không thể tạo dịch vụ.');
+    onError: (err: unknown) => {
+      appMessage.error(getApiErrorMessage(err, 'Không thể tạo dịch vụ.'));
     },
   });
 
@@ -164,10 +167,8 @@ export const ServiceCatalogTab: React.FC = () => {
       editForm.resetFields();
       queryClient.invalidateQueries({ queryKey: ['billing-services'] });
     },
-    onError: (err: any) => {
-      const details = err.response?.data?.details;
-      const detailMsg = Array.isArray(details) && details.length > 0 ? details[0].message : null;
-      appMessage.error(detailMsg || err.response?.data?.message || 'Không thể cập nhật dịch vụ.');
+    onError: (err: unknown) => {
+      appMessage.error(getApiErrorMessage(err, 'Không thể cập nhật dịch vụ.'));
     },
   });
 
@@ -177,8 +178,8 @@ export const ServiceCatalogTab: React.FC = () => {
       appMessage.success('Đã ngưng kích hoạt dịch vụ thành công!');
       queryClient.invalidateQueries({ queryKey: ['billing-services'] });
     },
-    onError: (err: any) => {
-      appMessage.error(err.response?.data?.message || 'Không thể ngưng kích hoạt dịch vụ.');
+    onError: (err: unknown) => {
+      appMessage.error(getApiErrorMessage(err, 'Không thể ngưng kích hoạt dịch vụ.'));
     },
   });
 
@@ -284,7 +285,7 @@ export const ServiceCatalogTab: React.FC = () => {
             key: 'actions',
             width: 140,
             fixed: (screens.xs ? false : 'right') as 'right' | false,
-            render: (_: any, record: ServiceItem) => (
+            render: (_: unknown, record: ServiceItem) => (
               <Space size={4} style={{ whiteSpace: 'nowrap' }}>
                 <Button
                   size="small"
@@ -417,7 +418,7 @@ export const ServiceCatalogTab: React.FC = () => {
         >
           <Form.Item
             name="code"
-            label="Mã dịch vụ (Code)"
+            label="Mã dịch vụ"
             rules={[
               { required: true, message: 'Vui lòng nhập mã dịch vụ' },
               {
@@ -460,10 +461,10 @@ export const ServiceCatalogTab: React.FC = () => {
                   },
                 ]}
               >
-                <InputNumber
+                <InputNumber<number>
                   style={{ width: '100%' }}
-                  formatter={(val) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                  parser={(val) => val!.replace(/\$\s?|(,*)/g, '') as any}
+                  formatter={(val) => `${val ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                  parser={(val) => Number((val ?? '').replace(/\$\s?|(,*)/g, ''))}
                   placeholder="50,000"
                 />
               </Form.Item>
@@ -522,7 +523,7 @@ export const ServiceCatalogTab: React.FC = () => {
         >
           <Form.Item
             name="code"
-            label="Mã dịch vụ (Code)"
+            label="Mã dịch vụ"
             rules={[
               { required: true, message: 'Vui lòng nhập mã dịch vụ' },
               {
@@ -558,10 +559,10 @@ export const ServiceCatalogTab: React.FC = () => {
                 label="Đơn giá niêm yết (VND)"
                 rules={[{ required: true, message: 'Vui lòng nhập đơn giá' }]}
               >
-                <InputNumber
+                <InputNumber<number>
                   style={{ width: '100%' }}
-                  formatter={(val) => `${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                  parser={(val) => val!.replace(/\$\s?|(,*)/g, '') as any}
+                  formatter={(val) => `${val ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                  parser={(val) => Number((val ?? '').replace(/\$\s?|(,*)/g, ''))}
                 />
               </Form.Item>
             </Col>

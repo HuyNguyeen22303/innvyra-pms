@@ -1,24 +1,19 @@
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
-const json = (schema: object) => ({ 'application/json': { schema } });
-const error = (description: string) => ({ description, content: json(ref('Error')) });
-const csrf = {
-  name: 'X-CSRF-Protection',
-  in: 'header',
-  required: true,
-  schema: { type: 'string', enum: ['1'] },
-};
-const protectedSecurity = [{ platformBearerAuth: [] }];
+import {
+  csrfHeaderStrict as csrf,
+  dataEnvelope,
+  envelope,
+  error,
+  json,
+  jsonBody,
+  platformBearerSecurity as protectedSecurity,
+  positiveId,
+  ref,
+  strictObject,
+} from './openapi-helpers.js';
+
 const empty = {
   description: 'Success',
-  content: json({
-    type: 'object',
-    required: ['success', 'message', 'data'],
-    properties: {
-      success: { type: 'boolean', enum: [true] },
-      message: { type: 'string' },
-      data: { type: 'object' },
-    },
-  }),
+  content: json(envelope({ type: 'object' })),
 };
 const tokens = {
   description:
@@ -30,15 +25,7 @@ const tokens = {
         'innvyra_platform_refresh; HttpOnly; Path=/api/v1/platform/auth; Secure in production',
     },
   },
-  content: json({
-    type: 'object',
-    required: ['success', 'message', 'data'],
-    properties: {
-      success: { type: 'boolean', enum: [true] },
-      message: { type: 'string' },
-      data: ref('PlatformAuthTokens'),
-    },
-  }),
+  content: json(envelope(ref('PlatformAuthTokens'))),
 };
 const commonErrors = {
   401: error('Missing, expired, revoked, inactive or wrong-realm credentials'),
@@ -55,18 +42,13 @@ const password = {
 };
 
 export const platformSchemas = {
-  CurrentPlatformAdmin: {
-    type: 'object',
-    additionalProperties: false,
-    required: ['id', 'email', 'fullName', 'role', 'isActive'],
-    properties: {
-      id: { type: 'string', pattern: '^[1-9][0-9]*$' },
-      email: { type: 'string', format: 'email' },
-      fullName: { type: 'string' },
-      role: { type: 'string', enum: ['PLATFORM_ADMIN'] },
-      isActive: { type: 'boolean' },
-    },
-  },
+  CurrentPlatformAdmin: strictObject({
+    id: positiveId,
+    email: { type: 'string', format: 'email' },
+    fullName: { type: 'string' },
+    role: { type: 'string', enum: ['PLATFORM_ADMIN'] },
+    isActive: { type: 'boolean' },
+  }),
   PlatformAuthTokens: {
     type: 'object',
     required: ['accessToken', 'tokenType', 'expiresIn', 'user'],
@@ -77,24 +59,14 @@ export const platformSchemas = {
       user: ref('CurrentPlatformAdmin'),
     },
   },
-  PlatformLoginInput: {
-    type: 'object',
-    additionalProperties: false,
-    required: ['email', 'password'],
-    properties: {
-      email: { type: 'string', format: 'email', maxLength: 191 },
-      password: { type: 'string', format: 'password', minLength: 1, maxLength: 128 },
-    },
-  },
-  PlatformChangePasswordInput: {
-    type: 'object',
-    additionalProperties: false,
-    required: ['currentPassword', 'newPassword'],
-    properties: {
-      currentPassword: { type: 'string', format: 'password', minLength: 1, maxLength: 128 },
-      newPassword: password,
-    },
-  },
+  PlatformLoginInput: strictObject({
+    email: { type: 'string', format: 'email', maxLength: 191 },
+    password: { type: 'string', format: 'password', minLength: 1, maxLength: 128 },
+  }),
+  PlatformChangePasswordInput: strictObject({
+    currentPassword: { type: 'string', format: 'password', minLength: 1, maxLength: 128 },
+    newPassword: password,
+  }),
 };
 export const platformPaths = {
   '/platform/auth/login': {
@@ -105,7 +77,7 @@ export const platformPaths = {
       parameters: [csrf],
       description:
         'Uses platform_admins only. Email is normalized; passwords are not trimmed. No hotel or role is accepted from the client.',
-      requestBody: { required: true, content: json(ref('PlatformLoginInput')) },
+      requestBody: jsonBody(ref('PlatformLoginInput')),
       responses: {
         200: tokens,
         422: error('Invalid email/password input or extra fields'),
@@ -146,14 +118,7 @@ export const platformPaths = {
       responses: {
         200: {
           description: 'Current platform administrator',
-          content: json({
-            type: 'object',
-            required: ['success', 'data'],
-            properties: {
-              success: { type: 'boolean', enum: [true] },
-              data: ref('CurrentPlatformAdmin'),
-            },
-          }),
+          content: json(dataEnvelope(ref('CurrentPlatformAdmin'))),
         },
         401: commonErrors[401],
         500: commonErrors[500],
@@ -179,7 +144,7 @@ export const platformPaths = {
       parameters: [csrf],
       description:
         'Required role: PLATFORM_ADMIN. Requires the current password and a different strong password. Atomically revokes all platform sessions, clears the cookie and requires a fresh login.',
-      requestBody: { required: true, content: json(ref('PlatformChangePasswordInput')) },
+      requestBody: jsonBody(ref('PlatformChangePasswordInput')),
       responses: {
         200: empty,
         400: error('Current password is incorrect'),
