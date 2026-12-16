@@ -119,7 +119,7 @@ const InspectTaskModal: React.FC<InspectTaskModalProps> = React.memo(
         onOk={handleOk}
         okText={
           passed
-            ? "Xác nhận Đạt (Chuyển READY)"
+            ? "Xác nhận Đạt chuẩn"
             : "Xác nhận Không đạt (Dọn lại)"
         }
         okButtonProps={{ danger: !passed }}
@@ -137,8 +137,8 @@ const InspectTaskModal: React.FC<InspectTaskModalProps> = React.memo(
             title="Quy chuẩn nghiệm thu buồng phòng"
             description={
               passed
-                ? "Nếu ĐẠT: Phòng sẽ ngay lập tức chuyển sang trạng thái READY (Sạch sẽ) và sẵn sàng đón khách nhận phòng."
-                : "Nếu KHÔNG ĐẠT: Nhiệm vụ sẽ quay về trạng thái PENDING và phòng quay về DIRTY để nhân viên làm lại."
+                ? "Nếu ĐẠT: Phòng sẽ chuyển ngay sang trạng thái Sẵn sàng để đón khách nhận phòng."
+                : "Nếu KHÔNG ĐẠT: Nhiệm vụ sẽ quay về Chờ xử lý và phòng trở lại trạng thái Chờ dọn để nhân viên làm lại."
             }
           />
 
@@ -152,10 +152,10 @@ const InspectTaskModal: React.FC<InspectTaskModalProps> = React.memo(
               size="middle"
             >
               <Radio.Button value={true} style={{ color: "#389e0d" }}>
-                <CheckOutlined /> Đạt chuẩn (Pass)
+                <CheckOutlined /> Đạt chuẩn
               </Radio.Button>
               <Radio.Button value={false} style={{ color: "#cf1322" }}>
-                <CloseOutlined /> Chưa đạt (Reject)
+                <CloseOutlined /> Chưa đạt
               </Radio.Button>
             </Radio.Group>
           </div>
@@ -245,7 +245,7 @@ const CancelTaskModal: React.FC<CancelTaskModalProps> = React.memo(
             type="warning"
             showIcon
             title="Hành động hủy nhiệm vụ"
-            description="Khi hủy, nhiệm vụ sẽ kết thúc và phòng vẫn duy trì trạng thái DIRTY. Thao tác này giải phóng vị trí nhiệm vụ hoạt động để có thể tạo nhiệm vụ khác sau này."
+            description="Khi hủy, nhiệm vụ sẽ kết thúc và phòng vẫn duy trì trạng thái Chờ dọn. Thao tác này giải phóng vị trí nhiệm vụ hoạt động để có thể tạo nhiệm vụ khác sau này."
           />
 
           <div style={{ paddingBottom: 16 }}>
@@ -295,13 +295,13 @@ const renderPriorityTag = (priority: HousekeepingPriority) => {
 const renderStatusTag = (status: HousekeepingTaskStatus) => {
   switch (status) {
     case "PENDING":
-      return <Tag color="warning">Chờ xử lý (DIRTY)</Tag>;
+      return <Tag color="warning">Chờ dọn</Tag>;
     case "IN_PROGRESS":
-      return <Tag color="processing">Đang dọn (CLEANING)</Tag>;
+      return <Tag color="processing">Đang dọn</Tag>;
     case "AWAITING_INSPECTION":
-      return <Tag color="purple">Chờ kiểm tra (INSPECTION)</Tag>;
+      return <Tag color="purple">Chờ kiểm tra</Tag>;
     case "COMPLETED":
-      return <Tag color="success">Đã hoàn thành (READY)</Tag>;
+      return <Tag color="success">Sẵn sàng</Tag>;
     case "CANCELLED":
       return <Tag color="default">Đã hủy</Tag>;
     default:
@@ -498,7 +498,7 @@ export const HousekeepingPage: React.FC = () => {
   const startMutation = useMutation({
     mutationFn: (id: string) => housekeepingApi.start(id),
     onSuccess: () => {
-      appMessage.success("Đã bắt đầu dọn phòng! Trạng thái phòng: CLEANING.");
+      appMessage.success("Đã bắt đầu dọn phòng!");
       queryClient.invalidateQueries({ queryKey: ["housekeeping-tasks"] });
       queryClient.invalidateQueries({ queryKey: ["rooms"] });
       queryClient.invalidateQueries({ queryKey: ["dirty-rooms"] });
@@ -547,11 +547,11 @@ export const HousekeepingPage: React.FC = () => {
     onSuccess: (_, variables) => {
       if (variables.dto.passed) {
         appMessage.success(
-          "Nghiệm thu ĐẠT! Phòng đã chuyển sang trạng thái READY (Sạch sẽ).",
+          "Nghiệm thu ĐẠT! Phòng đã chuyển sang trạng thái Sẵn sàng.",
         );
       } else {
         appMessage.warning(
-          "Đã từ chối nghiệm thu. Nhiệm vụ quay về PENDING và phòng về DIRTY.",
+          "Đã từ chối nghiệm thu. Nhiệm vụ quay về Chờ xử lý và phòng về trạng thái Chờ dọn.",
         );
       }
       setIsInspectModalOpen(false);
@@ -575,7 +575,7 @@ export const HousekeepingPage: React.FC = () => {
       housekeepingApi.cancel(id, { reason }),
     onSuccess: () => {
       appMessage.info(
-        "Đã hủy nhiệm vụ dọn phòng. Phòng giữ nguyên trạng thái DIRTY.",
+        "Đã hủy nhiệm vụ dọn phòng. Phòng giữ nguyên trạng thái Chờ dọn.",
       );
       setIsCancelModalOpen(false);
       setActionTask(null);
@@ -657,7 +657,7 @@ export const HousekeepingPage: React.FC = () => {
             status="error"
             text={
               <Text strong style={{ color: "#cf1322" }}>
-                DIRTY: Cần dọn dẹp
+                Chờ dọn dẹp
               </Text>
             }
           />
@@ -935,7 +935,7 @@ export const HousekeepingPage: React.FC = () => {
               )}
 
               {canStartOrComplete && (
-                <Tooltip title="Bắt đầu dọn phòng (chuyển sang CLEANING)">
+                <Tooltip title="Bắt đầu dọn phòng">
                   <Button
                     size="small"
                     type="primary"
@@ -1030,7 +1030,7 @@ export const HousekeepingPage: React.FC = () => {
 
           {task.status === "COMPLETED" && (
             <Tag color="success" icon={<CheckCircleOutlined />}>
-              Sẵn sàng (READY)
+              Sẵn sàng
             </Tag>
           )}
         </div>
@@ -1053,11 +1053,11 @@ export const HousekeepingPage: React.FC = () => {
       >
         <div>
           <Title level={3} style={{ margin: 0, color: "#1b4d3e" }}>
-            Quản lý Buồng phòng (Housekeeping Operations)
+            Quản lý Buồng phòng
           </Title>
           <Text type="secondary">
-            Chu trình dọn dẹp vệ sinh: Chờ dọn (DIRTY) ➔ Đang dọn (CLEANING) ➔
-            Kiểm tra (INSPECTION) ➔ Đạt chuẩn (READY).
+            Chu trình dọn dẹp vệ sinh: Chờ dọn ➔ Đang dọn ➔
+            Chờ kiểm tra ➔ Sẵn sàng.
           </Text>
         </div>
 
@@ -1118,7 +1118,7 @@ export const HousekeepingPage: React.FC = () => {
             }}
           >
             <Text type="secondary" style={{ fontSize: 13, display: "block" }}>
-              Chờ dọn dẹp (Pending)
+              Chờ dọn dẹp
             </Text>
             <Title level={2} style={{ margin: "8px 0 0", color: "#d48806" }}>
               {pendingTasks.length}
@@ -1146,7 +1146,7 @@ export const HousekeepingPage: React.FC = () => {
             }}
           >
             <Text type="secondary" style={{ fontSize: 13, display: "block" }}>
-              Đang làm vệ sinh (In-Progress)
+              Đang làm vệ sinh
             </Text>
             <Title level={2} style={{ margin: "8px 0 0", color: "#096dd9" }}>
               {inProgressTasks.length}
@@ -1174,7 +1174,7 @@ export const HousekeepingPage: React.FC = () => {
             }}
           >
             <Text type="secondary" style={{ fontSize: 13, display: "block" }}>
-              Chờ nghiệm thu (Inspection)
+              Chờ nghiệm thu
             </Text>
             <Title level={2} style={{ margin: "8px 0 0", color: "#722ed1" }}>
               {awaitingTasks.length}
@@ -1202,7 +1202,7 @@ export const HousekeepingPage: React.FC = () => {
             }}
           >
             <Text type="secondary" style={{ fontSize: 13, display: "block" }}>
-              Đã hoàn thành (Ready)
+              Đã hoàn thành
             </Text>
             <Title level={2} style={{ margin: "8px 0 0", color: "#389e0d" }}>
               {completedTasks.length}
@@ -1220,7 +1220,7 @@ export const HousekeepingPage: React.FC = () => {
             key: "kanban",
             label: (
               <span>
-                <SyncOutlined /> Bảng tiến độ Kanban ({taskList.length})
+                <SyncOutlined /> Bảng tiến độ công việc ({taskList.length})
               </span>
             ),
             children: (
@@ -1329,7 +1329,7 @@ export const HousekeepingPage: React.FC = () => {
                           <Space>
                             <Badge status="success" />
                             <Text strong>
-                              4. Đạt chuẩn (READY) ({completedTasks.length})
+                              4. Sẵn sàng ({completedTasks.length})
                             </Text>
                           </Space>
                         }
@@ -1370,8 +1370,8 @@ export const HousekeepingPage: React.FC = () => {
                       <Alert
                         type="info"
                         showIcon
-                        title="Danh sách các phòng vật lý đang ở trạng thái DIRTY trên hệ thống"
-                        description="Phòng tự động chuyển sang DIRTY sau khi khách Check-out, Đổi phòng (Transfer), hoặc khi Lệnh bảo trì được giải phóng. Bạn có thể bấm 'Tạo việc dọn' để kích hoạt chu trình dọn dẹp cho phòng."
+                        title="Danh sách các phòng vật lý đang ở trạng thái Chờ dọn trên hệ thống"
+                        description="Phòng tự động chuyển sang Chờ dọn sau khi khách Check-out, Đổi phòng, hoặc khi Lệnh bảo trì được giải phóng. Bạn có thể bấm 'Tạo việc dọn' để kích hoạt chu trình dọn dẹp cho phòng."
                         style={{ marginBottom: 16 }}
                       />
                       {isDirtyError && (
@@ -1442,7 +1442,7 @@ export const HousekeepingPage: React.FC = () => {
         >
           <Form.Item
             name="roomId"
-            label="Chọn phòng cần dọn (Chỉ hiển thị phòng DIRTY)"
+            label="Chọn phòng cần dọn (Chỉ hiển thị phòng Chờ dọn)"
             rules={[
               { required: true, message: "Vui lòng chọn phòng cần dọn dẹp" },
             ]}
@@ -1465,7 +1465,7 @@ export const HousekeepingPage: React.FC = () => {
               }}
               options={[...roomChoices.values()].map((r) => ({
                 value: String(r.id),
-                label: `Phòng #${r.roomNumber} (Tầng ${r.floorNumber} - ${getRoomTypeName(r.roomTypeId)}) [DIRTY]`,
+                label: `Phòng #${r.roomNumber} (Tầng ${r.floorNumber} - ${getRoomTypeName(r.roomTypeId)}) [Chờ dọn]`,
               }))}
             />
           </Form.Item>
@@ -1540,7 +1540,7 @@ export const HousekeepingPage: React.FC = () => {
             type="info"
             showIcon
             title="Chính sách phân công"
-            description="Chỉ nhân viên thuộc vai trò Buồng phòng (HOUSEKEEPING), Quản lý (MANAGER) hoặc Quản trị viên (ADMIN) mới hợp lệ để nhận nhiệm vụ."
+            description="Chỉ nhân viên thuộc vai trò Buồng phòng, Quản lý hoặc Quản trị viên mới hợp lệ để nhận nhiệm vụ."
           />
 
           <div>
@@ -1748,7 +1748,7 @@ export const HousekeepingPage: React.FC = () => {
 
             {/* Audit Log Timeline */}
             <Title level={5} style={{ marginBottom: 16 }}>
-              Dòng thời gian kiểm toán (Operations Audit Log)
+              Lịch sử thao tác vận hành
             </Title>
 
             {taskDetailRes.data.history &&

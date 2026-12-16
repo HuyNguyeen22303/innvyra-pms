@@ -85,7 +85,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
       const msg = err.response?.data?.error?.message || err.response?.data?.message;
 
       if (code === 'FORBIDDEN') {
-        setErrorMessage('Bạn không có quyền đặt lại mật khẩu cho nhân viên có cấp bậc bằng hoặc cao hơn (Role Hierarchy).');
+        setErrorMessage('Bạn không có quyền đặt lại mật khẩu cho nhân viên có cấp bậc bằng hoặc cao hơn.');
       } else if (code === 'EMPLOYEE_NOT_FOUND') {
         setErrorMessage('Không tìm thấy tài khoản nhân viên trong cơ sở dữ liệu khách sạn.');
       } else {

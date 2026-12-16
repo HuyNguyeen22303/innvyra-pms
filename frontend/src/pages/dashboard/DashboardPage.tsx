@@ -663,7 +663,7 @@ const Dashboard: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
             title={
               <Space>
                 <DollarOutlined style={{ color: '#1b4d3e' }} />
-                <span>Danh Sách Sổ Công Nợ Cần Quyết Toán (Outstanding Folios)</span>
+                <span>Danh sách Sổ Folio cần quyết toán</span>
               </Space>
             }
             extra={
@@ -732,7 +732,7 @@ const Dashboard: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                 styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
               >
                 <Text type="secondary" style={{ fontSize: screens.xs ? 11 : 12 }}>
-                  Cần dọn (Dirty)
+                  Cần dọn
                 </Text>
                 <Title level={screens.xs ? 4 : 3} style={{ margin: '8px 0 0', color: '#cf1322' }}>
                   {operationsRes?.data?.housekeeping?.snapshot?.dirtyRooms ?? '-'}
@@ -762,7 +762,7 @@ const Dashboard: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                 styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
               >
                 <Text type="secondary" style={{ fontSize: screens.xs ? 11 : 12 }}>
-                  Chờ duyệt (Inspection)
+                  Chờ kiểm tra
                 </Text>
                 <Title level={screens.xs ? 4 : 3} style={{ margin: '8px 0 0', color: '#722ed1' }}>
                   {operationsRes?.data?.housekeeping?.snapshot?.roomsAwaitingInspection ?? '-'}
@@ -777,7 +777,7 @@ const Dashboard: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                 styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
               >
                 <Text type="secondary" style={{ fontSize: screens.xs ? 11 : 12 }}>
-                  Đạt chuẩn (Ready)
+                  Sẵn sàng
                 </Text>
                 <Title level={screens.xs ? 4 : 3} style={{ margin: '8px 0 0', color: '#389e0d' }}>
                   {operationsRes?.data?.housekeeping?.snapshot?.readyRooms ?? '-'}
@@ -789,7 +789,7 @@ const Dashboard: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
           <Card style={{ borderRadius: 8, border: '1px solid #e2e8f0', textAlign: 'center', padding: screens.xs ? '20px 12px' : '30px 0' }}>
             <Title level={5}>Bảng Công Việc Buồng Phòng</Title>
             <Paragraph type="secondary">
-              Xem chi tiết hàng đợi phòng bẩn, nhận nhiệm vụ và báo hoàn thành trên bảng Kanban.
+              Xem chi tiết hàng đợi phòng bẩn, nhận nhiệm vụ và báo hoàn thành trên bảng tiến độ Buồng phòng.
             </Paragraph>
             <Button
               type="primary"
@@ -797,7 +797,7 @@ const Dashboard: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
               style={{ backgroundColor: '#1b4d3e', borderColor: '#1b4d3e' }}
               onClick={() => navigate('/housekeeping')}
             >
-              Chuyển đến Bảng Buồng Phòng (Kanban)
+              Chuyển đến Bảng Buồng phòng
             </Button>
           </Card>
         </Spin>
@@ -832,7 +832,7 @@ const Dashboard: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                 styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
               >
                 <Text type="secondary" style={{ fontSize: screens.xs ? 11 : 12 }}>
-                  Sự cố mới báo (Open)
+                  Sự cố mới báo
                 </Text>
                 <Title level={screens.xs ? 4 : 3} style={{ margin: '8px 0 0', color: '#d46b08' }}>
                   {operationsRes?.data?.maintenance?.snapshot?.openMaintenanceTickets ?? '-'}
@@ -847,7 +847,7 @@ const Dashboard: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                 styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
               >
                 <Text type="secondary" style={{ fontSize: screens.xs ? 11 : 12 }}>
-                  Đang xử lý (In-progress)
+                  Đang xử lý
                 </Text>
                 <Title level={screens.xs ? 4 : 3} style={{ margin: '8px 0 0', color: '#096dd9' }}>
                   {operationsRes?.data?.maintenance?.snapshot?.inProgressMaintenanceTickets ?? '-'}
@@ -862,7 +862,7 @@ const Dashboard: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                 styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
               >
                 <Text type="secondary" style={{ fontSize: screens.xs ? 11 : 12 }}>
-                  Lệnh khóa phòng (Blocks)
+                  Lệnh khóa phòng
                 </Text>
                 <Title level={screens.xs ? 4 : 3} style={{ margin: '8px 0 0', color: '#722ed1' }}>
                   {operationsRes?.data?.maintenance?.snapshot?.activeMaintenanceBlocks ?? '-'}

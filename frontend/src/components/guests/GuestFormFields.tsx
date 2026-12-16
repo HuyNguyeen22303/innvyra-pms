@@ -37,9 +37,9 @@ export function GuestFormFields() {
             <Select
               placeholder="Chọn giới tính"
               options={[
-                { label: "Nam (Male)", value: "MALE" },
-                { label: "Nữ (Female)", value: "FEMALE" },
-                { label: "Khác (Other)", value: "OTHER" },
+                { label: "Nam", value: "MALE" },
+                { label: "Nữ", value: "FEMALE" },
+                { label: "Khác", value: "OTHER" },
                 { label: "Chưa xác định", value: "UNSPECIFIED" },
               ]}
             />
@@ -117,7 +117,7 @@ export function GuestFormFields() {
               allowClear
               options={[
                 { label: "CCCD / CMND", value: "NATIONAL_ID" },
-                { label: "Hộ chiếu (Passport)", value: "PASSPORT" },
+                { label: "Hộ chiếu", value: "PASSPORT" },
                 { label: "Bằng lái xe", value: "DRIVER_LICENSE" },
                 { label: "Giấy tờ khác", value: "OTHER" },
               ]}

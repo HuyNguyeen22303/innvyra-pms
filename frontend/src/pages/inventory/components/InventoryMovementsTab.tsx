@@ -273,9 +273,9 @@ export const InventoryMovementsTab: React.FC = () => {
               allowClear
               options={[
                 { label: 'Tất cả loại giao dịch', value: undefined },
-                { label: 'Nhập kho (RECEIPT)', value: 'RECEIPT' },
-                { label: 'Xuất kho (ISSUE)', value: 'ISSUE' },
-                { label: 'Kiểm kê (ADJUSTMENT)', value: 'ADJUSTMENT' },
+                { label: 'Nhập kho', value: 'RECEIPT' },
+                { label: 'Xuất kho', value: 'ISSUE' },
+                { label: 'Kiểm kê / Điều chỉnh', value: 'ADJUSTMENT' },
               ]}
             />
 

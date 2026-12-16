@@ -266,7 +266,7 @@ const RoomMatrix: React.FC<{ today: string; timezone: string }> = ({ today, time
       if (room.housekeepingStatus === "READY") {
         return {
           type: "ROOM_SNAPSHOT" as const,
-          label: "Sẵn sàng (Clean)",
+          label: "Sẵn sàng",
           color: "#389e0d",
           bgColor: "#f6ffed",
           borderColor: "#b7eb8f",
@@ -275,7 +275,7 @@ const RoomMatrix: React.FC<{ today: string; timezone: string }> = ({ today, time
       if (room.housekeepingStatus === "DIRTY") {
         return {
           type: "ROOM_SNAPSHOT" as const,
-          label: "Chờ dọn (Dirty)",
+          label: "Chờ dọn",
           color: "#cf1322",
           bgColor: "#fff1f0",
           borderColor: "#ffa39e",
@@ -424,8 +424,8 @@ const RoomMatrix: React.FC<{ today: string; timezone: string }> = ({ today, time
               onChange={(val) => { setStatusFilter(val); setRoomPage(1); }}
               options={[
                 { value: "ALL", label: "Tất cả trạng thái" },
-                { value: "READY", label: "● Phòng sạch (Ready)" },
-                { value: "DIRTY", label: "● Phòng bẩn (Dirty)" },
+                { value: "READY", label: "● Sẵn sàng" },
+                { value: "DIRTY", label: "● Chờ dọn" },
                 { value: "MAINTENANCE", label: "● Đang bảo trì" },
               ]}
             />

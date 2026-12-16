@@ -72,7 +72,7 @@ export const OperationsTab: React.FC<OperationsTabProps> = React.memo(({
               icon={<SyncOutlined />}
               onClick={() => navigate('/housekeeping')}
             >
-              Đến Bảng Kanban Buồng phòng
+              Đến Bảng Buồng phòng
             </Button>
           )}
           {maint && (
@@ -94,14 +94,14 @@ export const OperationsTab: React.FC<OperationsTabProps> = React.memo(({
             <Space wrap size={6}>
               <SyncOutlined style={{ color: '#1b4d3e' }} />
               <Text strong style={{ fontSize: screens.xs ? 13 : 14 }}>
-                {screens.xs ? 'Vận hành Buồng phòng' : 'Vận hành Buồng phòng (Housekeeping Performance)'}
+                Vận hành Buồng phòng
               </Text>
             </Space>
           }
           style={{ marginBottom: 20, borderRadius: 8 }}
         >
           <Title level={5} style={{ color: '#595959', marginBottom: 12 }}>
-            Tình trạng phòng tức thời (Snapshot)
+            Tình trạng phòng hiện tại
           </Title>
           <Row gutter={[16, 16]} className="pms-kpi-row" style={{ marginBottom: 20 }}>
             <Col xs={12} sm={8} lg={4}>
@@ -203,7 +203,7 @@ export const OperationsTab: React.FC<OperationsTabProps> = React.memo(({
               >
                 <Statistic
                   style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-                  title={<Text strong>Số tác vụ dọn đã hoàn thành (Cleaned)</Text>}
+                  title={<Text strong>Số tác vụ dọn đã hoàn thành</Text>}
                   value={hk.period.completedHousekeepingTasks}
                   styles={{ content: { color: '#389e0d', fontWeight: 600 } }}
                 />
@@ -218,7 +218,7 @@ export const OperationsTab: React.FC<OperationsTabProps> = React.memo(({
               >
                 <Statistic
                   style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-                  title={<Text strong>Số tác vụ đã kiểm định & nghiệm thu (Inspected)</Text>}
+                  title={<Text strong>Số tác vụ đã kiểm định & nghiệm thu</Text>}
                   value={hk.period.inspectedHousekeepingTasks}
                   styles={{ content: { color: '#096dd9', fontWeight: 600 } }}
                 />
@@ -235,14 +235,14 @@ export const OperationsTab: React.FC<OperationsTabProps> = React.memo(({
             <Space wrap size={6}>
               <ToolOutlined style={{ color: '#d46b08' }} />
               <Text strong style={{ fontSize: screens.xs ? 13 : 14 }}>
-                {screens.xs ? 'Bảo trì & Kỹ thuật' : 'Bảo trì & Kỹ thuật phòng (Maintenance Performance)'}
+                {screens.xs ? 'Bảo trì & Kỹ thuật' : 'Bảo trì & Kỹ thuật phòng'}
               </Text>
             </Space>
           }
           style={{ borderRadius: 8 }}
         >
           <Title level={5} style={{ color: '#595959', marginBottom: 12 }}>
-            Tình trạng thiết bị & phòng tức thời (Snapshot)
+            Tình trạng thiết bị & phòng hiện tại
           </Title>
           <Row gutter={[16, 16]} className="pms-kpi-row" style={{ marginBottom: 20 }}>
             <Col xs={12} sm={8} lg={5}>
@@ -330,7 +330,7 @@ export const OperationsTab: React.FC<OperationsTabProps> = React.memo(({
               >
                 <Statistic
                   style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
-                  title={<Text strong>Tổng số đêm phòng bị chặn bảo trì (Blocked Room Nights)</Text>}
+                  title={<Text strong>Tổng số đêm phòng bị khóa bảo trì</Text>}
                   value={maint.period.maintenanceBlockedRoomNights}
                   styles={{ content: { color: '#d4380d', fontWeight: 600 } }}
                 />

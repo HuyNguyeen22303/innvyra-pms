@@ -86,7 +86,7 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
       } else if (code === 'INVALID_ROLE') {
         setErrorMessage('Vai trò không hợp lệ trong hệ thống.');
       } else if (code === 'FORBIDDEN') {
-        setErrorMessage('Bạn không có quyền quản lý hoặc đổi vai trò cho nhân viên này (Role Hierarchy).');
+        setErrorMessage('Bạn không có quyền quản lý hoặc đổi vai trò cho nhân viên này.');
       } else {
         setErrorMessage(msg || 'Không thể cập nhật nhân viên. Vui lòng thử lại.');
       }
@@ -155,7 +155,7 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
       )}
 
       <Form form={form} layout="vertical" onFinish={handleFinish}>
-        <Form.Item label="Tên đăng nhập (Username)" name="username">
+        <Form.Item label="Tên đăng nhập" name="username">
           <Input disabled style={{ backgroundColor: '#f1f5f9', color: '#475569', fontWeight: 600 }} />
         </Form.Item>
 

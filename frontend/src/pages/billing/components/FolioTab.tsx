@@ -424,7 +424,7 @@ export const FolioTab: React.FC = () => {
   const closeFolioMutation = useMutation({
     mutationFn: (folioId: string) => billingApi.closeFolio(folioId),
     onSuccess: (response) => {
-      appMessage.success('Đã đóng quyết toán Sổ công nợ Folio thành công! Trạng thái: CLOSED.');
+      appMessage.success('Đã đóng quyết toán Sổ công nợ Folio thành công!');
       setIsCloseFolioModalOpen(false);
       const closedFolio = response?.data;
       const targetResId = closedFolio?.reservationId
@@ -498,10 +498,10 @@ export const FolioTab: React.FC = () => {
         let tag;
         switch (source) {
           case 'ROOM_NIGHT':
-            tag = <Tag color="blue" style={{ whiteSpace: 'nowrap' }}>Tiền phòng (Room Night)</Tag>;
+            tag = <Tag color="blue" style={{ whiteSpace: 'nowrap' }}>Tiền phòng</Tag>;
             break;
           case 'SERVICE_ORDER_ITEM':
-            tag = <Tag color="purple" style={{ whiteSpace: 'nowrap' }}>Dịch vụ (Service)</Tag>;
+            tag = <Tag color="purple" style={{ whiteSpace: 'nowrap' }}>Dịch vụ</Tag>;
             break;
           case 'MANUAL_ADJUSTMENT':
             tag = <Tag color="orange" style={{ whiteSpace: 'nowrap' }}>Điều chỉnh thủ công</Tag>;
@@ -583,11 +583,11 @@ export const FolioTab: React.FC = () => {
       render: (type: string) => {
         switch (type) {
           case 'PAYMENT':
-            return <Tag color="success" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Thanh toán (Payment)</Tag>;
+            return <Tag color="success" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Thanh toán</Tag>;
           case 'DEPOSIT':
-            return <Tag color="processing" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Đặt cọc (Deposit)</Tag>;
+            return <Tag color="processing" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Đặt cọc</Tag>;
           case 'REFUND':
-            return <Tag color="error" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Hoàn tiền (Refund)</Tag>;
+            return <Tag color="error" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Hoàn tiền</Tag>;
           default:
             return <Tag style={{ whiteSpace: 'nowrap' }}>{type}</Tag>;
         }
@@ -712,17 +712,17 @@ export const FolioTab: React.FC = () => {
   const renderReservationStatusTag = (status: ReservationStatus) => {
     switch (status) {
       case 'CHECKED_IN':
-        return <Tag color="success">Đang ở (CHECKED_IN)</Tag>;
+        return <Tag color="success">Đang lưu trú</Tag>;
       case 'PARTIALLY_CHECKED_IN':
-        return <Tag color="processing">Nhận phòng 1 phần</Tag>;
+        return <Tag color="processing">Nhận phòng một phần</Tag>;
       case 'CONFIRMED':
-        return <Tag color="blue">Đã xác nhận (CONFIRMED)</Tag>;
+        return <Tag color="blue">Đã xác nhận</Tag>;
       case 'CHECKED_OUT':
-        return <Tag color="default">Đã trả phòng (CHECKED_OUT)</Tag>;
+        return <Tag color="default">Đã trả phòng</Tag>;
       case 'CANCELLED':
-        return <Tag color="error">Đã hủy (CANCELLED)</Tag>;
+        return <Tag color="error">Đã hủy</Tag>;
       case 'NO_SHOW':
-        return <Tag color="warning">Không đến (NO_SHOW)</Tag>;
+        return <Tag color="warning">Không đến (No-show)</Tag>;
       default:
         return <Tag>{status}</Tag>;
     }
@@ -831,7 +831,7 @@ export const FolioTab: React.FC = () => {
           return (
             <div style={{ whiteSpace: 'nowrap' }}>
               <Tag icon={<UnlockOutlined />} color="success" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                ĐANG MỞ (OPEN)
+                ĐANG MỞ
               </Tag>
               {info.outstandingBalance && (
                 <div
@@ -1009,10 +1009,10 @@ export const FolioTab: React.FC = () => {
                 }}
                 options={[
                   { value: 'ALL', label: 'Tất cả trạng thái' },
-                  { value: 'CHECKED_IN', label: 'Đang ở (CHECKED_IN)' },
-                  { value: 'CONFIRMED', label: 'Đã xác nhận (CONFIRMED)' },
-                  { value: 'CHECKED_OUT', label: 'Đã trả phòng (CHECKED_OUT)' },
-                  { value: 'CANCELLED', label: 'Đã hủy (CANCELLED)' },
+                  { value: 'CHECKED_IN', label: 'Đang lưu trú' },
+                  { value: 'CONFIRMED', label: 'Đã xác nhận' },
+                  { value: 'CHECKED_OUT', label: 'Đã trả phòng' },
+                  { value: 'CANCELLED', label: 'Đã hủy' },
                 ]}
               />
               <DebouncedSearchInput
@@ -1097,7 +1097,7 @@ export const FolioTab: React.FC = () => {
                 loading={openFolioMutation.isPending}
                 onClick={() => openFolioMutation.mutate(selectedReservationId)}
               >
-                Mở Sổ công nợ Folio (Open Folio)
+                Mở Sổ Folio
               </Button>
             )}
           </Space>
@@ -1138,7 +1138,7 @@ export const FolioTab: React.FC = () => {
                   </Text>
                 )}
                 <Tag color={folio.status === 'OPEN' ? 'success' : 'default'} style={{ fontWeight: 600 }}>
-                  {folio.status === 'OPEN' ? 'ĐANG MỞ (OPEN)' : 'ĐÃ QUYẾT TOÁN (CLOSED)'}
+                  {folio.status === 'OPEN' ? 'ĐANG MỞ' : 'ĐÃ QUYẾT TOÁN'}
                 </Tag>
               </Space>
 
@@ -1201,7 +1201,7 @@ export const FolioTab: React.FC = () => {
             <Row gutter={[12, 12]} className="pms-kpi-row">
               <Col xs={12} sm={6}>
                 <div style={{ padding: 12, background: '#fafafa', borderRadius: 6, border: '1px solid #f0f0f0', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <Text type="secondary" style={{ fontSize: 12 }}>Tổng phát sinh (Charges)</Text>
+                  <Text type="secondary" style={{ fontSize: 12 }}>Tổng phát sinh</Text>
                   <div style={{ fontSize: 18, fontWeight: 700, color: '#cf1322', marginTop: 4 }}>
                     {formatVND(folio.totalCharges)}
                   </div>
@@ -1212,7 +1212,7 @@ export const FolioTab: React.FC = () => {
               </Col>
               <Col xs={12} sm={6}>
                 <div style={{ padding: 12, background: '#fafafa', borderRadius: 6, border: '1px solid #f0f0f0', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <Text type="secondary" style={{ fontSize: 12 }}>Tổng giảm trừ (Credits)</Text>
+                  <Text type="secondary" style={{ fontSize: 12 }}>Tổng giảm trừ</Text>
                   <div style={{ fontSize: 18, fontWeight: 700, color: '#52c41a', marginTop: 4 }}>
                     {formatVND(folio.totalCredits)}
                   </div>
@@ -1223,7 +1223,7 @@ export const FolioTab: React.FC = () => {
               </Col>
               <Col xs={12} sm={6}>
                 <div style={{ padding: 12, background: '#fafafa', borderRadius: 6, border: '1px solid #f0f0f0', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <Text type="secondary" style={{ fontSize: 12 }}>Đã thực thu (Net Paid)</Text>
+                  <Text type="secondary" style={{ fontSize: 12 }}>Đã thực thu</Text>
                   <div style={{ fontSize: 18, fontWeight: 700, color: '#1677ff', marginTop: 4 }}>
                     {formatVND(folio.netPaid)}
                   </div>
@@ -1349,7 +1349,7 @@ export const FolioTab: React.FC = () => {
                       disabled={!canCloseReservation || parseFloat(folio.outstandingBalance) !== 0}
                       onClick={() => setIsCloseFolioModalOpen(true)}
                     >
-                      Đóng Sổ Folio (Close)
+                      Đóng Sổ Folio
                     </Button>
                   </Tooltip>
                 )}
@@ -1461,15 +1461,15 @@ export const FolioTab: React.FC = () => {
         >
           <Form.Item name="paymentType" label="Loại giao dịch" rules={[{ required: true }]}>
             <Radio.Group buttonStyle="solid">
-              <Radio.Button value="PAYMENT">Thanh toán công nợ (PAYMENT)</Radio.Button>
-              <Radio.Button value="DEPOSIT" disabled={isTerminalReservation}>Nhận tiền đặt cọc (DEPOSIT)</Radio.Button>
+              <Radio.Button value="PAYMENT">Thanh toán công nợ</Radio.Button>
+              <Radio.Button value="DEPOSIT" disabled={isTerminalReservation}>Nhận tiền đặt cọc</Radio.Button>
             </Radio.Group>
           </Form.Item>
 
           <Form.Item name="paymentMethod" label="Phương thức thanh toán" rules={[{ required: true }]}>
             <Radio.Group buttonStyle="solid">
-              <Radio.Button value="CASH">💵 Tiền mặt (Cash)</Radio.Button>
-              <Radio.Button value="BANK_TRANSFER">💳 Chuyển khoản (Bank Transfer)</Radio.Button>
+              <Radio.Button value="CASH">💵 Tiền mặt</Radio.Button>
+              <Radio.Button value="BANK_TRANSFER">💳 Chuyển khoản</Radio.Button>
             </Radio.Group>
           </Form.Item>
 
@@ -1502,7 +1502,7 @@ export const FolioTab: React.FC = () => {
           {paymentMethodWatch === 'BANK_TRANSFER' && (
             <Form.Item
               name="referenceNumber"
-              label="Mã tham chiếu ngân hàng (Bank Reference Code)"
+              label="Mã tham chiếu ngân hàng"
               rules={[{ required: true, message: 'Bắt buộc nhập mã tham chiếu giao dịch chuyển khoản' }]}
               extra="Bắt buộc đối với thanh toán chuyển khoản để phục vụ đối soát kế toán."
             >
@@ -1539,7 +1539,7 @@ export const FolioTab: React.FC = () => {
         title={
           <Space>
             <FormOutlined style={{ color: '#1b4d3e' }} />
-            <span>Điều chỉnh Công nợ Folio (Manual Adjustment)</span>
+            <span>Điều chỉnh Công nợ Folio</span>
           </Space>
         }
         open={isAdjustmentModalOpen}
@@ -1556,7 +1556,7 @@ export const FolioTab: React.FC = () => {
           type="info"
           showIcon
           title="Chính sách điều chỉnh công nợ"
-          description="Ghi nợ (DEBIT) làm tăng số tiền khách phải trả (phụ thu, đền bù đồ vỡ). Ghi có (CREDIT) làm giảm số tiền phải trả (chiết khấu, bồi thường dịch vụ). Lưu ý: Không cho phép tạo CREDIT làm số dư âm."
+          description="Ghi nợ làm tăng số tiền khách phải trả (phụ thu, đền bù đồ vỡ). Ghi có làm giảm số tiền phải trả (chiết khấu, bồi thường dịch vụ). Lưu ý: Không cho phép tạo khoản ghi có làm số dư âm."
           style={{ marginBottom: 16 }}
         />
 
@@ -1578,8 +1578,8 @@ export const FolioTab: React.FC = () => {
         >
           <Form.Item name="entryType" label="Loại điều chỉnh" rules={[{ required: true }]}>
             <Radio.Group buttonStyle="solid">
-              <Radio.Button value="DEBIT">Ghi nợ phát sinh (+) (DEBIT)</Radio.Button>
-              <Radio.Button value="CREDIT">Ghi có giảm trừ (-) (CREDIT)</Radio.Button>
+              <Radio.Button value="DEBIT">Ghi nợ phát sinh (+)</Radio.Button>
+              <Radio.Button value="CREDIT">Ghi có giảm trừ (-)</Radio.Button>
             </Radio.Group>
           </Form.Item>
 
@@ -1786,7 +1786,7 @@ export const FolioTab: React.FC = () => {
             }
           />
           <Text>
-            Khi Sổ công nợ Folio đã đóng (CLOSED), hệ thống sẽ khóa toàn bộ và không cho phép ghi nhận thêm bất kỳ khoản phí hoặc thanh toán nào nữa.
+            Khi Sổ công nợ Folio đã đóng, hệ thống sẽ khóa toàn bộ và không cho phép ghi nhận thêm bất kỳ khoản phí hoặc thanh toán nào nữa.
           </Text>
         </Space>
       </Modal>

@@ -58,10 +58,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const isRefund = payment.paymentType === 'REFUND';
   const isDeposit = payment.paymentType === 'DEPOSIT';
   const titleType = isRefund
-    ? 'PHIẾU HOÀN TIỀN (REFUND RECEIPT)'
+    ? 'PHIẾU HOÀN TIỀN'
     : isDeposit
-    ? 'PHIẾU THU TIỀN ĐẶT CỌC (DEPOSIT RECEIPT)'
-    : 'PHIẾU THU TIỀN (PAYMENT RECEIPT)';
+    ? 'PHIẾU THU TIỀN ĐẶT CỌC'
+    : 'PHIẾU THU TIỀN';
 
   return (
     <Modal
@@ -156,7 +156,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <Text type="secondary" style={{ fontSize: 12 }}>Hình thức thanh toán:</Text>
               <div>
                 <Tag color={payment.paymentMethod === 'CASH' ? 'green' : 'blue'}>
-                  {payment.paymentMethod === 'CASH' ? '💵 Tiền mặt (Cash)' : '💳 Chuyển khoản (Bank Transfer)'}
+                  {payment.paymentMethod === 'CASH' ? '💵 Tiền mặt' : '💳 Chuyển khoản'}
                 </Tag>
               </div>
             </Col>

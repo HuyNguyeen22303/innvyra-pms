@@ -417,7 +417,7 @@ export const ServiceCatalogTab: React.FC = () => {
         >
           <Form.Item
             name="code"
-            label="Mã dịch vụ (Code)"
+            label="Mã dịch vụ"
             rules={[
               { required: true, message: 'Vui lòng nhập mã dịch vụ' },
               {
@@ -522,7 +522,7 @@ export const ServiceCatalogTab: React.FC = () => {
         >
           <Form.Item
             name="code"
-            label="Mã dịch vụ (Code)"
+            label="Mã dịch vụ"
             rules={[
               { required: true, message: 'Vui lòng nhập mã dịch vụ' },
               {

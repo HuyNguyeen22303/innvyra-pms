@@ -78,7 +78,7 @@ export const CreateEmployeeModal: React.FC<CreateEmployeeModalProps> = ({ open, 
       } else if (code === 'INVALID_ROLE') {
         setErrorMessage('Vai trò không hợp lệ trong hệ thống.');
       } else if (code === 'FORBIDDEN') {
-        setErrorMessage('Bạn không có quyền quản lý hoặc tạo tài khoản cho vai trò có cấp bậc này (Role Hierarchy).');
+        setErrorMessage('Bạn không có quyền quản lý hoặc tạo tài khoản cho vai trò có cấp bậc này.');
       } else {
         setErrorMessage(msg || 'Không thể tạo tài khoản nhân viên. Vui lòng kiểm tra lại thông tin.');
       }
@@ -99,7 +99,7 @@ export const CreateEmployeeModal: React.FC<CreateEmployeeModalProps> = ({ open, 
       return;
     }
     navigator.clipboard.writeText(currentPwd);
-    appMessage.success('Đã sao chép mật khẩu vào bộ nhớ tạm (Clipboard)!');
+    appMessage.success('Đã sao chép mật khẩu vào bộ nhớ tạm!');
   };
 
   const handleClose = () => {
@@ -164,7 +164,7 @@ export const CreateEmployeeModal: React.FC<CreateEmployeeModalProps> = ({ open, 
 
         <Form.Item
           name="username"
-          label="Tên đăng nhập (Username)"
+          label="Tên đăng nhập"
           rules={[
             { required: true, message: 'Vui lòng nhập tên đăng nhập' },
             { min: 3, message: 'Tên đăng nhập tối thiểu 3 ký tự' },

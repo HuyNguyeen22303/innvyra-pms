@@ -42,6 +42,7 @@ import { useHotelClock } from "../hooks/useHotelClock.ts";
 import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "../store/authStore.ts";
 import { RoleBadge } from "../components/RoleBadge.tsx";
+import { ROLE_CONFIG } from "../types/employees.types.ts";
 import { BrandLogo } from "../components/BrandLogo.tsx";
 import "./MainLayout.css";
 import { roomsApi } from "../api/rooms.api.ts";
@@ -539,7 +540,7 @@ export const MainLayout: React.FC = () => {
                       {user?.fullName}
                     </span>
                     <span style={{ fontSize: 11, color: "#64748b" }}>
-                      {user?.role}
+                      {user?.role ? (ROLE_CONFIG[user.role]?.label ?? user.role) : ""}
                     </span>
                   </span>
                 )}

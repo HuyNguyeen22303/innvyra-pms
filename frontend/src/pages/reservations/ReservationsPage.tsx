@@ -198,7 +198,7 @@ const NoShowReservationModal: React.FC<NoShowReservationModalProps> = React.memo
         title={
           <Space>
             <UserDeleteOutlined style={{ color: '#fa8c16' }} />
-            <span>Khách Không Đến (No-Show): {reservation?.confirmationCode}</span>
+            <span>Khách không đến (No-show): {reservation?.confirmationCode}</span>
           </Space>
         }
         open={open}
@@ -213,7 +213,7 @@ const NoShowReservationModal: React.FC<NoShowReservationModalProps> = React.memo
           <Alert
             type="warning"
             showIcon
-            title="Đơn sẽ được chuyển sang trạng thái Vắng mặt (NO_SHOW)"
+            title="Đơn sẽ được chuyển sang trạng thái Không đến (No-show)"
             description="Đơn đặt phòng sẽ không bị hủy mà được ghi nhận là khách không đến. Toàn bộ đêm phòng đã giữ chỗ sẽ được giải phóng ngay lập tức để phục vụ khách khác. Thao tác này KHÔNG thể hoàn tác."
           />
 
@@ -222,7 +222,7 @@ const NoShowReservationModal: React.FC<NoShowReservationModalProps> = React.memo
               type="error"
               showIcon
               title={`Ngày nhận phòng là ${dayjs(reservation?.checkInDate).format('DD/MM/YYYY')} (chưa tới)`}
-              description="Chỉ được đánh dấu No-Show kể từ ngày nhận phòng trở đi theo múi giờ khách sạn."
+              description="Chỉ được đánh dấu No-show kể từ ngày nhận phòng trở đi theo múi giờ khách sạn."
             />
           )}
 
@@ -405,12 +405,12 @@ const ReservationFilterBar: React.FC<ReservationFilterBarProps> = React.memo(({ 
   allowClear
   options={[
   { label: 'Tất cả trạng thái', value: 'ALL' },
-  { label: 'Đã xác nhận (CONFIRMED)', value: 'CONFIRMED' },
-  { label: 'Đang lưu trú (CHECKED_IN)', value: 'CHECKED_IN' },
-  { label: 'Nhận 1 phần (PARTIALLY)', value: 'PARTIALLY_CHECKED_IN' },
-  { label: 'Đã trả phòng (CHECKED_OUT)', value: 'CHECKED_OUT' },
-  { label: 'Đã hủy (CANCELLED)', value: 'CANCELLED' },
-  { label: 'Vắng mặt (NO_SHOW)', value: 'NO_SHOW' },
+  { label: 'Đã xác nhận', value: 'CONFIRMED' },
+  { label: 'Đang lưu trú', value: 'CHECKED_IN' },
+  { label: 'Nhận phòng một phần', value: 'PARTIALLY_CHECKED_IN' },
+  { label: 'Đã trả phòng', value: 'CHECKED_OUT' },
+  { label: 'Đã hủy', value: 'CANCELLED' },
+  { label: 'Không đến (No-show)', value: 'NO_SHOW' },
   ]}
   />
   </Col>
@@ -423,12 +423,12 @@ const ReservationFilterBar: React.FC<ReservationFilterBarProps> = React.memo(({ 
   allowClear
   options={[
   { label: 'Tất cả nguồn', value: 'ALL' },
-  { label: 'Trực tiếp (DIRECT)', value: 'DIRECT' },
-  { label: 'Điện thoại (PHONE)', value: 'PHONE' },
-  { label: 'Email (EMAIL)', value: 'EMAIL' },
-  { label: 'Khách vãng lai (WALK_IN)', value: 'WALK_IN' },
-  { label: 'Đại lý / OTA (AGENT)', value: 'AGENT' },
-  { label: 'Khác (OTHER)', value: 'OTHER' },
+  { label: 'Trực tiếp', value: 'DIRECT' },
+  { label: 'Điện thoại', value: 'PHONE' },
+  { label: 'Email', value: 'EMAIL' },
+  { label: 'Khách vãng lai', value: 'WALK_IN' },
+  { label: 'Đại lý / OTA', value: 'AGENT' },
+  { label: 'Khác', value: 'OTHER' },
   ]}
   />
   </Col>
@@ -606,7 +606,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>
       reservationsApi.markNoShow(id, { reason }),
     onSuccess: () => {
-      appMessage.success('Đã đánh dấu khách không đến (No-Show) và giải phóng phòng!');
+      appMessage.success('Đã đánh dấu khách không đến (No-show) và giải phóng phòng!');
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
       queryClient.invalidateQueries({ queryKey: ['reservationDetail', noShowReservation?.id] });
       setNoShowModalVisible(false);
@@ -1028,7 +1028,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
               </Tooltip>
             )}
             {canWrite && isConfirmed && (
-              <Tooltip title={allowNoShow ? 'Đánh dấu khách không đến (No-Show)' : 'Chỉ đánh dấu No-Show từ ngày nhận phòng trở đi'}>
+              <Tooltip title={allowNoShow ? 'Đánh dấu khách không đến (No-show)' : 'Chỉ đánh dấu No-show từ ngày nhận phòng trở đi'}>
                 <Button
                   type="text"
                   disabled={!allowNoShow}
@@ -1330,7 +1330,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                               <Col xs={24} md={12}>
                                 <div style={{ marginBottom: 16 }}>
                                   <Text strong style={{ display: 'block', marginBottom: 6 }}>
-                                    Khách hàng đặt phòng (Booker Guest): <span style={{ color: '#ff4d4f' }}>*</span>
+                                    Khách hàng đặt phòng: <span style={{ color: '#ff4d4f' }}>*</span>
                                   </Text>
                                   <BookingGuestPicker value={selectedGuestId} onChange={setSelectedGuestId}
                                     disabled={isCreatingReservation || bookingUncertain} />
@@ -1338,19 +1338,19 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
 
                                 <div style={{ marginBottom: 16 }}>
                                   <Text strong style={{ display: 'block', marginBottom: 6 }}>
-                                    Nguồn đặt phòng (Booking Source):
+                                    Nguồn đặt phòng:
                                   </Text>
                                   <Select
                                     value={selectedSource}
                                     onChange={(val) => setSelectedSource(val)}
                                     style={{ width: '100%' }}
                                     options={[
-                                      { label: 'Trực tiếp (DIRECT)', value: 'DIRECT' },
-                                      { label: 'Điện thoại (PHONE)', value: 'PHONE' },
-                                      { label: 'Email (EMAIL)', value: 'EMAIL' },
-                                      { label: 'Khách vãng lai (WALK_IN)', value: 'WALK_IN' },
-                                      { label: 'Đại lý / OTA (AGENT)', value: 'AGENT' },
-                                      { label: 'Khác (OTHER)', value: 'OTHER' },
+                                      { label: 'Trực tiếp', value: 'DIRECT' },
+                                      { label: 'Điện thoại', value: 'PHONE' },
+                                      { label: 'Email', value: 'EMAIL' },
+                                      { label: 'Khách vãng lai', value: 'WALK_IN' },
+                                      { label: 'Đại lý / OTA', value: 'AGENT' },
+                                      { label: 'Khác', value: 'OTHER' },
                                     ]}
                                   />
                                 </div>
@@ -1476,7 +1476,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                         styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
                       >
                         <Text style={{ fontSize: 12, color: '#0958d9' }}>
-                          Đã xác nhận (CONFIRMED)
+                          Đã xác nhận
                         </Text>
                         <div style={{ fontSize: 20, fontWeight: 700, color: '#0958d9', marginTop: 4 }}>
                           {stats.confirmed}
@@ -1497,7 +1497,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                         styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
                       >
                         <Text style={{ fontSize: 12, color: '#389e0d' }}>
-                          Đang lưu trú (CHECKED_IN)
+                          Đang lưu trú
                         </Text>
                         <div style={{ fontSize: 20, fontWeight: 700, color: '#389e0d', marginTop: 4 }}>
                           {stats.inHouse}
@@ -1518,7 +1518,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                         styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
                       >
                         <Text style={{ fontSize: 12, color: '#531dab' }}>
-                          Đã trả phòng (CHECKED_OUT)
+                          Đã trả phòng
                         </Text>
                         <div style={{ fontSize: 20, fontWeight: 700, color: '#531dab', marginTop: 4 }}>
                           {stats.checkedOut}
@@ -1539,7 +1539,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                         styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
                       >
                         <Text style={{ fontSize: 12, color: '#cf1322' }}>
-                          Đã hủy (CANCELLED)
+                          Đã hủy
                         </Text>
                         <div style={{ fontSize: 20, fontWeight: 700, color: '#cf1322', marginTop: 4 }}>
                           {stats.cancelled}
@@ -1560,7 +1560,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                         styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
                       >
                         <Text style={{ fontSize: 12, color: '#d46b08' }}>
-                          Không đến (NO_SHOW)
+                          Không đến (No-show)
                         </Text>
                         <div style={{ fontSize: 20, fontWeight: 700, color: '#d46b08', marginTop: 4 }}>
                           {stats.noShow}
@@ -1592,7 +1592,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                       type="info"
                       showIcon
                       style={{ marginBottom: 16 }}
-                      title="Quyền Kế toán (ACCOUNTANT)"
+                      title="Quyền Kế toán"
                       description="Bạn đang xem danh sách đơn đặt phòng phục vụ đối soát tài chính. Tính năng tạo mới, hủy đơn và tra cứu định danh khách lưu trú được giới hạn cho bộ phận Lễ tân."
                     />
                   )}
@@ -1624,7 +1624,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
       >
         <div>
           <Title level={4} style={{ margin: 0, fontWeight: 700 }}>
-            Quản lý Đặt phòng (Reservations)
+            Quản lý Đặt phòng
           </Title>
           <Text type="secondary">
             Tra cứu tình trạng phòng trống thời gian thực, tạo đơn đặt phòng mới và quản lý vòng đời đơn
@@ -1735,7 +1735,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                 </Button>
               )}
               {reservationDetail.status === 'CONFIRMED' && (
-                <Tooltip title={canMarkNoShow(reservationDetail.checkInDate, hotelDate) ? undefined : 'Chỉ đánh dấu No-Show từ ngày nhận phòng trở đi'}>
+                <Tooltip title={canMarkNoShow(reservationDetail.checkInDate, hotelDate) ? undefined : 'Chỉ đánh dấu No-show từ ngày nhận phòng trở đi'}>
                   <Button
                     danger
                     size="small"
@@ -1743,7 +1743,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                     icon={<UserDeleteOutlined />}
                     onClick={() => handleOpenNoShowModal(reservationDetail)}
                   >
-                    No-Show
+                    No-show
                   </Button>
                 </Tooltip>
               )}
@@ -1775,7 +1775,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
             <Card size="small" style={{ borderRadius: 8, background: '#f6ffed', borderColor: '#b7eb8f' }}>
               <Row justify="space-between" align="middle">
                 <div>
-                  <Text type="secondary">Mã xác nhận (Confirmation Code):</Text>
+                  <Text type="secondary">Mã xác nhận:</Text>
                   <div style={{ fontSize: 18, fontWeight: 700, color: '#1677ff', letterSpacing: 0.5 }}>
                     {reservationDetail.confirmationCode}
                   </div>
@@ -1949,7 +1949,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                     rowKey="stayDate"
                     columns={[
                       {
-                        title: 'Ngày lưu trú (Stay Date)',
+                        title: 'Ngày lưu trú',
                         dataIndex: 'stayDate',
                         key: 'stayDate',
                         render: (date: string) => `${dayjs(date).format('DD/MM/YYYY')} (${formatDayOfWeek(date)})`,
@@ -1994,7 +1994,7 @@ const Reservations: React.FC<{ hotelDate: string }> = ({ hotelDate }) => {
                 }
                 title={
                   reservationDetail.status === 'NO_SHOW'
-                    ? `Khách không đến (No-Show) — ghi nhận lúc ${dayjs(
+                    ? `Khách không đến (No-show) — ghi nhận lúc ${dayjs(
                         reservationDetail.cancellation.cancelledAt
                       ).format('DD/MM/YYYY HH:mm:ss')}`
                     : `Đơn đặt phòng đã bị hủy vào ${dayjs(

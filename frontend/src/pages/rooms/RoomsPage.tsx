@@ -54,10 +54,10 @@ const { Title, Text, Paragraph } = Typography;
 // Status Badge Rendering Helpers (module-level so table columns can stay stable)
 const renderHKTag = (status: HousekeepingStatus) => {
   const meta: Record<HousekeepingStatus, { color: string; label: string }> = {
-    READY: { color: 'green', label: 'READY • Sẵn sàng' },
-    DIRTY: { color: 'volcano', label: 'DIRTY • Chờ dọn' },
-    CLEANING: { color: 'processing', label: 'CLEANING • Đang dọn' },
-    INSPECTION: { color: 'purple', label: 'INSPECTION • Kiểm tra' },
+    READY: { color: 'green', label: 'Sẵn sàng' },
+    DIRTY: { color: 'volcano', label: 'Chờ dọn' },
+    CLEANING: { color: 'processing', label: 'Đang dọn' },
+    INSPECTION: { color: 'purple', label: 'Chờ kiểm tra' },
   };
   return <Tag color={meta[status]?.color || 'default'}>{meta[status]?.label || status}</Tag>;
 };
@@ -204,16 +204,16 @@ const RoomGrid: React.FC<RoomGridProps> = React.memo(({ rooms, onOpenQuickStatus
                       >
                         <span style={{ fontSize: 11, fontWeight: 600 }}>
                           {room.housekeepingStatus === 'READY' && (
-                            <span style={{ color: '#16a34a' }}>● READY</span>
+                            <span style={{ color: '#16a34a' }}>● Sẵn sàng</span>
                           )}
                           {room.housekeepingStatus === 'DIRTY' && (
-                            <span style={{ color: '#dc2626' }}>● DIRTY</span>
+                            <span style={{ color: '#dc2626' }}>● Chờ dọn</span>
                           )}
                           {room.housekeepingStatus === 'CLEANING' && (
-                            <span style={{ color: '#0284c7' }}>● CLEANING</span>
+                            <span style={{ color: '#0284c7' }}>● Đang dọn</span>
                           )}
                           {room.housekeepingStatus === 'INSPECTION' && (
-                            <span style={{ color: '#9333ea' }}>● INSPECT</span>
+                            <span style={{ color: '#9333ea' }}>● Kiểm tra</span>
                           )}
                         </span>
                         <span style={{ fontSize: 11, color: '#64748b' }}>
@@ -340,7 +340,7 @@ const RoomFormModal: React.FC<RoomFormModalProps> = React.memo(
             extra={
               !editingRoom && (
                 <div style={{ fontSize: 11, color: '#0284c7', marginTop: 4 }}>
-                  ℹ️ <strong>Quy chuẩn:</strong> Phòng mới tạo luôn là <strong>DIRTY (Chờ dọn dẹp)</strong> để buồng phòng setup trước khi đón khách.
+                  ℹ️ <strong>Quy chuẩn:</strong> Phòng mới tạo luôn là <strong>Chờ dọn</strong> để buồng phòng chuẩn bị trước khi đón khách.
                 </div>
               )
             }
@@ -348,12 +348,12 @@ const RoomFormModal: React.FC<RoomFormModalProps> = React.memo(
             <Select
               disabled={!editingRoom}
               options={[
-                { label: 'DIRTY (Chờ dọn dẹp ban đầu)', value: 'DIRTY' },
+                { label: 'Chờ dọn (Mặc định ban đầu)', value: 'DIRTY' },
                 ...(editingRoom
                   ? [
-                      { label: 'READY (Sẵn sàng nhận khách)', value: 'READY' },
-                      { label: 'CLEANING (Đang dọn)', value: 'CLEANING' },
-                      { label: 'INSPECTION (Chờ kiểm tra)', value: 'INSPECTION' },
+                      { label: 'Sẵn sàng nhận khách', value: 'READY' },
+                      { label: 'Đang dọn', value: 'CLEANING' },
+                      { label: 'Chờ kiểm tra', value: 'INSPECTION' },
                     ]
                   : []),
               ]}
@@ -367,10 +367,10 @@ const RoomFormModal: React.FC<RoomFormModalProps> = React.memo(
           >
             <Select
               options={[
-                { label: 'ACTIVE (Vận hành bình thường)', value: 'ACTIVE' },
-                { label: 'OUT_OF_SERVICE (Ngừng vận hành)', value: 'OUT_OF_SERVICE' },
+                { label: 'Vận hành bình thường', value: 'ACTIVE' },
+                { label: 'Ngừng phục vụ (OOS)', value: 'OUT_OF_SERVICE' },
                 ...(editingRoom
-                  ? [{ label: 'MAINTENANCE (Đang bảo trì)', value: 'MAINTENANCE' }]
+                  ? [{ label: 'Đang bảo trì', value: 'MAINTENANCE' }]
                   : []),
               ]}
             />
@@ -428,27 +428,27 @@ const RoomStatusModal: React.FC<RoomStatusModalProps> = React.memo(
       >
         <Form.Item
           name="housekeepingStatus"
-          label={<Text strong>Trạng thái dọn phòng (Housekeeping)</Text>}
+          label={<Text strong>Trạng thái dọn phòng</Text>}
         >
           <Select
             options={[
-              { label: 'READY • Đã dọn xong & Sẵn sàng đón khách', value: 'READY' },
-              { label: 'DIRTY • Phòng bẩn sau khi khách trả', value: 'DIRTY' },
-              { label: 'CLEANING • Nhân viên buồng phòng đang dọn', value: 'CLEANING' },
-              { label: 'INSPECTION • Đang chờ Giám sát kiểm tra', value: 'INSPECTION' },
+              { label: 'Sẵn sàng • Đã dọn xong & sẵn sàng đón khách', value: 'READY' },
+              { label: 'Chờ dọn • Phòng cần vệ sinh sau khi khách trả', value: 'DIRTY' },
+              { label: 'Đang dọn • Nhân viên buồng phòng đang vệ sinh', value: 'CLEANING' },
+              { label: 'Chờ kiểm tra • Đang chờ giám sát nghiệm thu', value: 'INSPECTION' },
             ]}
           />
         </Form.Item>
 
         <Form.Item
           name="physicalStatus"
-          label={<Text strong>Tình trạng kỹ thuật (Physical Status)</Text>}
+          label={<Text strong>Tình trạng kỹ thuật</Text>}
         >
           <Select
             options={[
-              { label: 'ACTIVE • Hoạt động bình thường', value: 'ACTIVE' },
-              { label: 'MAINTENANCE • Đang khóa để sửa chữa kỹ thuật', value: 'MAINTENANCE' },
-              { label: 'OUT_OF_SERVICE • Ngừng kinh doanh', value: 'OUT_OF_SERVICE' },
+              { label: 'Hoạt động bình thường', value: 'ACTIVE' },
+              { label: 'Bảo trì • Đang khóa để sửa chữa kỹ thuật', value: 'MAINTENANCE' },
+              { label: 'Ngừng phục vụ (OOS) • Tạm ngừng mở bán', value: 'OUT_OF_SERVICE' },
             ]}
           />
         </Form.Item>
@@ -928,7 +928,7 @@ export const RoomsPage: React.FC = () => {
             <Tag color="cyan">{rooms.length} phòng</Tag>
           </Space>
           <Paragraph style={{ marginTop: 4, marginBottom: 0, color: '#475569', fontSize: 13 }}>
-            Theo dõi trạng thái buồng phòng (READY, DIRTY), lưu trú khách thực tế và bảo trì kỹ thuật.
+            Theo dõi trạng thái dọn phòng, lưu trú thực tế và bảo trì kỹ thuật.
           </Paragraph>
         </div>
 
@@ -1022,10 +1022,10 @@ export const RoomsPage: React.FC = () => {
               onChange={(val) => { setSelectedHK(!val || val === 'ALL' ? undefined : val); setPage(1); }}
               options={[
                 { label: 'Tất cả trạng thái vệ sinh', value: 'ALL' },
-                { label: 'READY (Sẵn sàng)', value: 'READY' },
-                { label: 'DIRTY (Chờ dọn)', value: 'DIRTY' },
-                { label: 'CLEANING (Đang dọn)', value: 'CLEANING' },
-                { label: 'INSPECTION (Kiểm tra)', value: 'INSPECTION' },
+                { label: 'Sẵn sàng', value: 'READY' },
+                { label: 'Chờ dọn', value: 'DIRTY' },
+                { label: 'Đang dọn', value: 'CLEANING' },
+                { label: 'Chờ kiểm tra', value: 'INSPECTION' },
               ]}
             />
           </Col>
@@ -1039,9 +1039,9 @@ export const RoomsPage: React.FC = () => {
               onChange={(val) => { setSelectedPhysical(!val || val === 'ALL' ? undefined : val); setPage(1); }}
               options={[
                 { label: 'Tất cả trạng thái vận hành', value: 'ALL' },
-                { label: 'ACTIVE (Bình thường)', value: 'ACTIVE' },
-                { label: 'MAINTENANCE (Bảo trì)', value: 'MAINTENANCE' },
-                { label: 'OUT_OF_SERVICE (Khóa)', value: 'OUT_OF_SERVICE' },
+                { label: 'Bình thường', value: 'ACTIVE' },
+                { label: 'Bảo trì', value: 'MAINTENANCE' },
+                { label: 'Ngừng phục vụ (OOS)', value: 'OUT_OF_SERVICE' },
               ]}
             />
           </Col>

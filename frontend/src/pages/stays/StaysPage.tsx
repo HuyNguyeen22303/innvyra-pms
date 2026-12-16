@@ -160,7 +160,7 @@ const CheckinStayModal: React.FC<CheckinStayModalProps> = React.memo(
     const handleOk = () => {
       if (!reservation || !selectedRoomItem) return;
       if (!selectedRoomId) {
-        appMessage.warning('Vui lòng chọn phòng vật lý sẵn sàng (READY) để gán cho khách!');
+        appMessage.warning('Vui lòng chọn phòng vật lý sẵn sàng để gán cho khách!');
         return;
       }
       onConfirm({
@@ -257,7 +257,7 @@ const CheckinStayModal: React.FC<CheckinStayModalProps> = React.memo(
           {/* Select physical room */}
           <div>
             <Text strong style={{ display: 'block', marginBottom: 6 }}>
-              Chọn Phòng vật lý sẵn sàng (READY): <span style={{ color: '#ff4d4f' }}>*</span>
+              Chọn phòng sẵn sàng: <span style={{ color: '#ff4d4f' }}>*</span>
             </Text>
             {eligibleRoomsForCheckin.length === 0 ? (
               <Alert
@@ -265,7 +265,7 @@ const CheckinStayModal: React.FC<CheckinStayModalProps> = React.memo(
                 showIcon
                 icon={<WarningOutlined />}
                 title="Không có phòng nào sẵn sàng!"
-                description={`Hiện không có phòng vật lý nào thuộc hạng "${selectedRoomItem.roomType.name}" đang ở trạng thái Sẵn sàng (READY). Vui lòng thông báo cho bộ phận Buồng phòng kiểm tra và dọn phòng trước khi làm thủ tục.`}
+                description={`Hiện không có phòng vật lý nào thuộc hạng "${selectedRoomItem.roomType.name}" đang ở trạng thái Sẵn sàng. Vui lòng thông báo cho bộ phận Buồng phòng kiểm tra và dọn phòng trước khi làm thủ tục.`}
               />
             ) : (
               <Select
@@ -275,7 +275,7 @@ const CheckinStayModal: React.FC<CheckinStayModalProps> = React.memo(
                 onChange={(val) => setSelectedRoomId(val)}
                 options={eligibleRoomsForCheckin.map((r) => ({
                   value: r.id,
-                  label: `Phòng #${r.roomNumber} (Tầng ${r.floorNumber}) — [READY: Sạch sẽ & Trống]`,
+                  label: `Phòng #${r.roomNumber} (Tầng ${r.floorNumber}) — [Sẵn sàng]`,
                 }))}
               />
             )}
@@ -363,7 +363,7 @@ const CheckoutStayModal: React.FC<CheckoutStayModalProps> = React.memo(
             type="warning"
             showIcon
             title="Quy trình dọn buồng phòng"
-            description={`Khi xác nhận trả phòng, phòng #${stay.room.roomNumber} sẽ tự động chuyển sang trạng thái DIRTY (Chờ dọn dẹp) để bộ phận Buồng phòng tiến hành vệ sinh và thiết lập lại vật tư cho khách kế tiếp.`}
+            description={`Khi xác nhận trả phòng, phòng #${stay.room.roomNumber} sẽ tự động chuyển sang trạng thái Chờ dọn để bộ phận Buồng phòng tiến hành vệ sinh và thiết lập lại vật tư cho khách kế tiếp.`}
           />
 
           <Card size="small" style={{ borderRadius: 8, background: '#fafafa' }}>
@@ -443,7 +443,7 @@ const TransferRoomModal: React.FC<TransferRoomModalProps> = React.memo(
         title={
           <Space>
             <SwapOutlined style={{ color: '#fa8c16' }} />
-            <span>Đổi phòng (Room Transfer) - Phòng hiện tại: #{stay.room.roomNumber}</span>
+            <span>Đổi phòng - Phòng hiện tại: #{stay.room.roomNumber}</span>
           </Space>
         }
         open={open}
@@ -458,19 +458,19 @@ const TransferRoomModal: React.FC<TransferRoomModalProps> = React.memo(
             type="info"
             showIcon
             title="Quy định đổi phòng giữa kỳ"
-            description={`Phòng mới bắt buộc phải cùng hạng phòng (${stay.roomType.name}) và đang ở trạng thái READY. Phòng cũ #${stay.room.roomNumber} sẽ tự động chuyển sang trạng thái DIRTY để buồng phòng dọn dẹp.`}
+            description={`Phòng mới bắt buộc phải cùng hạng phòng (${stay.roomType.name}) và đang ở trạng thái Sẵn sàng. Phòng cũ #${stay.room.roomNumber} sẽ tự động chuyển sang trạng thái Chờ dọn để buồng phòng dọn dẹp.`}
           />
 
           <div>
             <Text strong style={{ display: 'block', marginBottom: 6 }}>
-              Chọn Phòng đích sẵn sàng (READY): <span style={{ color: '#ff4d4f' }}>*</span>
+              Chọn phòng đích sẵn sàng: <span style={{ color: '#ff4d4f' }}>*</span>
             </Text>
             {eligibleRooms.length === 0 ? (
               <Alert
                 type="warning"
                 showIcon
                 title="Không có phòng thay thế!"
-                description={`Hiện không có phòng vật lý nào khác cùng hạng "${stay.roomType.name}" đang ở trạng thái READY.`}
+                description={`Hiện không có phòng vật lý nào khác cùng hạng "${stay.roomType.name}" đang ở trạng thái Sẵn sàng.`}
               />
             ) : (
               <Select
@@ -480,7 +480,7 @@ const TransferRoomModal: React.FC<TransferRoomModalProps> = React.memo(
                 onChange={(val) => setToRoomId(val)}
                 options={eligibleRooms.map((r) => ({
                   value: r.id,
-                  label: `Phòng #${r.roomNumber} (Tầng ${r.floorNumber}) — [READY: Sạch sẽ & Trống]`,
+                  label: `Phòng #${r.roomNumber} (Tầng ${r.floorNumber}) — [Sẵn sàng]`,
                 }))}
               />
             )}
@@ -709,7 +709,7 @@ export const StaysPage: React.FC = () => {
       staysApi.checkout(id, data),
     onSuccess: (res) => {
       const roomNum = res.data?.room?.roomNumber || '';
-      appMessage.success(`Trả phòng #${roomNum} thành công! Phòng đã chuyển sang trạng thái DIRTY chờ dọn dẹp.`, 5);
+      appMessage.success(`Trả phòng #${roomNum} thành công! Phòng đã chuyển sang trạng thái Chờ dọn.`, 5);
       queryClient.invalidateQueries({ queryKey: ['stays'] });
       queryClient.invalidateQueries({ queryKey: ['stayDetail', res.data.stayId] });
       queryClient.invalidateQueries({ queryKey: ['report-dashboard'] });
@@ -734,7 +734,7 @@ export const StaysPage: React.FC = () => {
       staysApi.transfer(id, data),
     onSuccess: (res) => {
       const newRoom = res.data?.room?.roomNumber || '';
-      appMessage.success(`Đổi phòng sang #${newRoom} thành công! Phòng cũ đã chuyển sang trạng thái DIRTY.`, 5);
+      appMessage.success(`Đổi phòng sang #${newRoom} thành công! Phòng cũ đã chuyển sang trạng thái Chờ dọn.`, 5);
       queryClient.invalidateQueries({ queryKey: ['stays'] });
       queryClient.invalidateQueries({ queryKey: ['stayDetail', transferStay?.stayId] });
       queryClient.invalidateQueries({ queryKey: ['report-dashboard'] });
@@ -999,7 +999,7 @@ export const StaysPage: React.FC = () => {
             </Tooltip>
             {canWrite && isInHouse && (
               <>
-                <Tooltip title="Đổi phòng (Room Transfer)">
+                <Tooltip title="Đổi phòng">
                   <Button
                     type="text"
                     icon={<SwapOutlined style={{ color: '#fa8c16' }} />}
@@ -1207,7 +1207,7 @@ export const StaysPage: React.FC = () => {
                         styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
                       >
                         <Text style={{ fontSize: 12, color: '#389e0d' }}>
-                          Khách đang lưu trú (In-house)
+                          Khách đang lưu trú
                         </Text>
                         <div style={{ fontSize: 24, fontWeight: 700, color: '#389e0d', marginTop: 4 }}>
                           {stats.inHouse}
@@ -1228,7 +1228,7 @@ export const StaysPage: React.FC = () => {
                         styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
                       >
                         <Text style={{ fontSize: 12, color: '#531dab' }}>
-                          Đã trả phòng (Checked-out)
+                          Đã trả phòng
                         </Text>
                         <div style={{ fontSize: 24, fontWeight: 700, color: '#531dab', marginTop: 4 }}>
                           {stats.checkedOut}
@@ -1296,8 +1296,8 @@ export const StaysPage: React.FC = () => {
                           allowClear
                           options={[
                             { label: 'Tất cả trạng thái', value: 'ALL' },
-                            { label: 'Đang lưu trú (CHECKED_IN)', value: 'CHECKED_IN' },
-                            { label: 'Đã trả phòng (CHECKED_OUT)', value: 'CHECKED_OUT' },
+                            { label: 'Đang lưu trú', value: 'CHECKED_IN' },
+                            { label: 'Đã trả phòng', value: 'CHECKED_OUT' },
                           ]}
                         />
                       </Col>
@@ -1310,7 +1310,7 @@ export const StaysPage: React.FC = () => {
                       type="info"
                       showIcon
                       style={{ marginBottom: 16 }}
-                      title="Quyền Kế toán (ACCOUNTANT)"
+                      title="Quyền Kế toán"
                       description="Bạn đang xem danh sách lượt lưu trú phục vụ đối soát công nợ & tài chính. Quyền check-in nhận phòng, đổi phòng và trả phòng được giới hạn cho bộ phận Lễ tân và Quản lý."
                     />
                   )}
@@ -1376,10 +1376,10 @@ export const StaysPage: React.FC = () => {
       >
         <div>
           <Title level={4} style={{ margin: 0, fontWeight: 700 }}>
-            Quản lý Lưu trú & Check-in / Check-out (Stays)
+            Quản lý Lưu trú & Check-in / Check-out
           </Title>
           <Text type="secondary">
-            Gán phòng vật lý READY khi khách nhận phòng, theo dõi khách đang lưu trú, đổi phòng và trả phòng
+            Gán phòng sẵn sàng khi khách nhận phòng, theo dõi khách đang lưu trú, đổi phòng và trả phòng
           </Text>
         </div>
         <Space>

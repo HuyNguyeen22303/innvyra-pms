@@ -123,7 +123,7 @@ const ResolveTicketModal: React.FC<ResolveTicketModalProps> = React.memo(
             type="info"
             showIcon
             title="Báo cáo kỹ thuật"
-            description="Sau khi gửi, phiếu sẽ chuyển sang RESOLVED (Đã sửa xong). Quản lý hoặc Giám sát sẽ kiểm tra nghiệm thu trước khi đóng phiếu."
+            description="Sau khi gửi, phiếu sẽ chuyển sang trạng thái Đã sửa xong. Quản lý hoặc Giám sát sẽ kiểm tra nghiệm thu trước khi đóng phiếu."
           />
 
           <div style={{ paddingBottom: 16 }}>
@@ -268,7 +268,7 @@ const ReleaseBlockModal: React.FC<ReleaseBlockModalProps> = React.memo(
             type="info"
             showIcon
             title="Nghiệp vụ giải phóng bảo trì"
-            description="Khi xác nhận mở khóa: Hệ thống sẽ khôi phục trạng thái vật lý ACTIVE cho phòng. Đồng thời phòng sẽ tự động chuyển sang trạng thái DIRTY và kích hoạt một nhiệm vụ Buồng phòng để nhân viên làm vệ sinh sạch sẽ trước khi đón khách."
+            description="Khi xác nhận mở khóa: Hệ thống sẽ khôi phục trạng thái hoạt động bình thường cho phòng. Đồng thời phòng sẽ tự động chuyển sang trạng thái Chờ dọn và kích hoạt một nhiệm vụ Buồng phòng để nhân viên làm vệ sinh sạch sẽ trước khi đón khách."
           />
 
           <div style={{ paddingBottom: 16 }}>
@@ -387,15 +387,15 @@ const renderPriorityTag = (p: MaintenancePriority) => {
 const renderTicketStatusTag = (s: MaintenanceTicketStatus) => {
   switch (s) {
     case "OPEN":
-      return <Tag color="error">Mới báo cáo (OPEN)</Tag>;
+      return <Tag color="error">Mới báo cáo</Tag>;
     case "ASSIGNED":
-      return <Tag color="warning">Đã phân công (ASSIGNED)</Tag>;
+      return <Tag color="warning">Đã phân công</Tag>;
     case "IN_PROGRESS":
-      return <Tag color="processing">Đang sửa chữa (IN_PROGRESS)</Tag>;
+      return <Tag color="processing">Đang sửa chữa</Tag>;
     case "RESOLVED":
-      return <Tag color="purple">Đã sửa xong (RESOLVED)</Tag>;
+      return <Tag color="purple">Đã sửa xong</Tag>;
     case "CLOSED":
-      return <Tag color="success">Đã nghiệm thu (CLOSED)</Tag>;
+      return <Tag color="success">Đã nghiệm thu</Tag>;
     case "CANCELLED":
       return <Tag color="default">Đã hủy</Tag>;
     default:
@@ -408,19 +408,19 @@ const renderBlockStatusTag = (s: MaintenanceBlockStatus) => {
     case "ACTIVE":
       return (
         <Tag color="error" icon={<LockOutlined />}>
-          Đang khóa sửa chữa (ACTIVE)
+          Đang khóa sửa chữa
         </Tag>
       );
     case "SCHEDULED":
       return (
         <Tag color="warning" icon={<ClockCircleOutlined />}>
-          Đã lên lịch (SCHEDULED)
+          Đã lên lịch
         </Tag>
       );
     case "RELEASED":
       return (
         <Tag color="success" icon={<UnlockOutlined />}>
-          Đã mở khóa (RELEASED)
+          Đã mở khóa
         </Tag>
       );
     case "CANCELLED":
@@ -728,7 +728,7 @@ export const MaintenancePage: React.FC = () => {
   const startRepairMutation = useMutation({
     mutationFn: (id: string) => maintenanceApi.startRepair(id),
     onSuccess: () => {
-      appMessage.success("Đã bắt đầu sửa chữa! Trạng thái phiếu: IN_PROGRESS.");
+      appMessage.success("Đã bắt đầu sửa chữa!");
       queryClient.invalidateQueries({ queryKey: ["maintenance-tickets"] });
       if (selectedTicketForDetail) refetchTicketDetail();
     },
@@ -750,7 +750,7 @@ export const MaintenancePage: React.FC = () => {
       maintenanceApi.resolveTicket(id, { resolutionNotes: notes }),
     onSuccess: () => {
       appMessage.success(
-        "Đã báo cáo hoàn thành sửa chữa! Trạng thái phiếu: RESOLVED.",
+        "Đã báo cáo hoàn thành sửa chữa!",
       );
       setIsResolveTicketModalOpen(false);
       setActionTicket(null);
@@ -770,7 +770,7 @@ export const MaintenancePage: React.FC = () => {
     mutationFn: (id: string) => maintenanceApi.closeTicket(id),
     onSuccess: () => {
       appMessage.success(
-        "Nghiệm thu & Đóng phiếu sự cố thành công! Trạng thái: CLOSED.",
+        "Nghiệm thu & đóng phiếu sự cố thành công!",
       );
       setIsCloseTicketModalOpen(false);
       setActionTicket(null);
@@ -843,7 +843,7 @@ export const MaintenancePage: React.FC = () => {
       maintenanceApi.releaseBlock(id, { notes }),
     onSuccess: () => {
       appMessage.success(
-        "Mở khóa phòng thành công! Phòng đã chuyển sang DIRTY và tạo việc dọn dẹp buồng phòng.",
+        "Mở khóa phòng thành công! Phòng đã chuyển sang Chờ dọn và tự động tạo việc dọn phòng.",
       );
       setIsReleaseBlockModalOpen(false);
       setActionBlock(null);
@@ -1074,7 +1074,7 @@ export const MaintenancePage: React.FC = () => {
 
             {record.status === "ASSIGNED" &&
               (isAssignedToMe || isAdminOrManager) && (
-                <Tooltip title="Bắt đầu sửa chữa (chuyển sang IN_PROGRESS)">
+                <Tooltip title="Bắt đầu sửa chữa">
                   <Button
                     size="small"
                     type="primary"
@@ -1090,7 +1090,7 @@ export const MaintenancePage: React.FC = () => {
 
             {record.status === "IN_PROGRESS" &&
               (isAssignedToMe || isAdminOrManager) && (
-                <Tooltip title="Báo cáo hoàn thành sửa chữa (chuyển sang RESOLVED)">
+                <Tooltip title="Báo cáo hoàn thành sửa chữa">
                   <Button
                     size="small"
                     type="primary"
@@ -1107,7 +1107,7 @@ export const MaintenancePage: React.FC = () => {
               )}
 
             {isAdminOrManager && record.status === "RESOLVED" && (
-              <Tooltip title="Nghiệm thu và đóng phiếu (CLOSED)">
+              <Tooltip title="Nghiệm thu và đóng phiếu">
                 <Button
                   size="small"
                   type="primary"
@@ -1244,7 +1244,7 @@ export const MaintenancePage: React.FC = () => {
 
           {canManageBlocks &&
             ["ACTIVE", "SCHEDULED"].includes(record.status) && (
-              <Tooltip title="Nghiệm thu kỹ thuật & Mở khóa phòng (Phòng tự động chuyển sang DIRTY)">
+              <Tooltip title="Nghiệm thu kỹ thuật & Mở khóa phòng (Phòng tự động chuyển sang Chờ dọn)">
                 <Button
                   size="small"
                   type="primary"
@@ -1324,7 +1324,7 @@ export const MaintenancePage: React.FC = () => {
                         }}
                       >
                         <Text type="secondary" style={{ fontSize: 13 }}>
-                          Mới báo cáo (OPEN)
+                          Mới báo cáo
                         </Text>
                         <Title
                           level={2}
@@ -1354,7 +1354,7 @@ export const MaintenancePage: React.FC = () => {
                         }}
                       >
                         <Text type="secondary" style={{ fontSize: 13 }}>
-                          Đang xử lý (IN_PROGRESS)
+                          Đang xử lý
                         </Text>
                         <Title
                           level={2}
@@ -1384,7 +1384,7 @@ export const MaintenancePage: React.FC = () => {
                         }}
                       >
                         <Text type="secondary" style={{ fontSize: 13 }}>
-                          Đã sửa xong (RESOLVED)
+                          Đã sửa xong
                         </Text>
                         <Title
                           level={2}
@@ -1414,7 +1414,7 @@ export const MaintenancePage: React.FC = () => {
                         }}
                       >
                         <Text type="secondary" style={{ fontSize: 13 }}>
-                          Đã nghiệm thu (CLOSED)
+                          Đã nghiệm thu
                         </Text>
                         <Title
                           level={2}
@@ -1456,22 +1456,22 @@ export const MaintenancePage: React.FC = () => {
                           }}
                           options={[
                             { value: "ALL", label: "Tất cả trạng thái phiếu" },
-                            { value: "OPEN", label: "🔴 Mới báo cáo (OPEN)" },
+                            { value: "OPEN", label: "🔴 Mới báo cáo" },
                             {
                               value: "ASSIGNED",
-                              label: "🟠 Đã phân công (ASSIGNED)",
+                              label: "🟠 Đã phân công",
                             },
                             {
                               value: "IN_PROGRESS",
-                              label: "🔵 Đang sửa chữa (IN_PROGRESS)",
+                              label: "🔵 Đang sửa chữa",
                             },
                             {
                               value: "RESOLVED",
-                              label: "🟣 Đã sửa xong (RESOLVED)",
+                              label: "🟣 Đã sửa xong",
                             },
                             {
                               value: "CLOSED",
-                              label: "🟢 Đã nghiệm thu (CLOSED)",
+                              label: "🟢 Đã nghiệm thu",
                             },
                             { value: "CANCELLED", label: "⚪ Đã hủy" },
                           ]}
@@ -1562,7 +1562,7 @@ export const MaintenancePage: React.FC = () => {
                         }}
                       >
                         <Text type="secondary" style={{ fontSize: 13 }}>
-                          Đang khóa kỹ thuật (ACTIVE)
+                          Đang khóa kỹ thuật
                         </Text>
                         <Title
                           level={2}
@@ -1592,7 +1592,7 @@ export const MaintenancePage: React.FC = () => {
                         }}
                       >
                         <Text type="secondary" style={{ fontSize: 13 }}>
-                          Đã lên lịch tương lai (SCHEDULED)
+                          Đã lên lịch tương lai
                         </Text>
                         <Title
                           level={2}
@@ -1622,7 +1622,7 @@ export const MaintenancePage: React.FC = () => {
                         }}
                       >
                         <Text type="secondary" style={{ fontSize: 13 }}>
-                          Đã mở khóa an toàn (RELEASED)
+                          Đã mở khóa an toàn
                         </Text>
                         <Title
                           level={2}
@@ -1654,15 +1654,15 @@ export const MaintenancePage: React.FC = () => {
                             { value: "ALL", label: "Tất cả lệnh khóa" },
                             {
                               value: "ACTIVE",
-                              label: "🔴 Đang khóa kỹ thuật (ACTIVE)",
+                              label: "🔴 Đang khóa kỹ thuật",
                             },
                             {
                               value: "SCHEDULED",
-                              label: "🟠 Đã lên lịch tương lai (SCHEDULED)",
+                              label: "🟠 Đã lên lịch tương lai",
                             },
                             {
                               value: "RELEASED",
-                              label: "🟢 Đã mở khóa an toàn (RELEASED)",
+                              label: "🟢 Đã mở khóa an toàn",
                             },
                             { value: "CANCELLED", label: "⚪ Đã hủy" },
                           ]}
@@ -1718,7 +1718,7 @@ export const MaintenancePage: React.FC = () => {
       >
         <div>
           <Title level={3} style={{ margin: 0, color: "#1b4d3e" }}>
-            Bảo trì & Khóa phòng Kỹ thuật (Maintenance Operations)
+            Bảo trì & Khóa phòng Kỹ thuật
           </Title>
           <Text type="secondary">
             Xử lý sự cố trang thiết bị phòng, tiếp nhận sửa chữa và quản lý lệnh
@@ -1946,7 +1946,7 @@ export const MaintenancePage: React.FC = () => {
             type="info"
             showIcon
             title="Chính sách phân công kỹ thuật"
-            description="Chỉ nhân viên thuộc vai trò Kỹ thuật (TECHNICIAN), Quản lý (MANAGER) hoặc Quản trị viên (ADMIN) mới hợp lệ để tiếp nhận sửa chữa."
+            description="Chỉ nhân viên thuộc vai trò Kỹ thuật, Quản lý hoặc Quản trị viên mới hợp lệ để tiếp nhận sửa chữa."
           />
 
           <div>
@@ -2025,7 +2025,7 @@ export const MaintenancePage: React.FC = () => {
             type="success"
             showIcon
             title="Nghiệm thu kỹ thuật"
-            description="Xác nhận chất lượng sửa chữa đạt tiêu chuẩn vận hành an toàn. Phiếu sự cố sẽ được đóng chính thức (CLOSED)."
+            description="Xác nhận chất lượng sửa chữa đạt tiêu chuẩn vận hành an toàn. Phiếu sự cố sẽ được đóng chính thức."
           />
 
           {actionTicket && (
@@ -2109,7 +2109,7 @@ export const MaintenancePage: React.FC = () => {
         title={
           <Space>
             <LockOutlined style={{ color: "#1b4d3e" }} />
-            <span>Tạo lệnh Khóa phòng Bảo trì (Maintenance Block)</span>
+            <span>Tạo lệnh Khóa phòng Bảo trì</span>
           </Space>
         }
         open={isCreateBlockModalOpen}
@@ -2126,7 +2126,7 @@ export const MaintenancePage: React.FC = () => {
           type="warning"
           showIcon
           title="Chính sách khóa phòng kỹ thuật"
-          description="Khoảng ngày khóa sẽ loại trừ số lượng phòng này khỏi kho tồn bán phòng (Availability). Phòng không được có khách đang lưu trú."
+          description="Khoảng ngày khóa sẽ loại trừ số lượng phòng này khỏi quỹ phòng trống mở bán. Phòng không được có khách đang lưu trú."
           style={{ marginBottom: 16 }}
         />
 

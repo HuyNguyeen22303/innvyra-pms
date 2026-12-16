@@ -234,7 +234,7 @@ export const OccupancyTab: React.FC<OccupancyTabProps> = React.memo(({
             styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
           >
             <Statistic
-              title={<Text strong style={{ color: '#595959' }}>Tỷ lệ lấp đầy (Occupancy)</Text>}
+              title={<Text strong style={{ color: '#595959' }}>Tỷ lệ lấp đầy</Text>}
               value={
                 displayOccupancyRate !== null && displayOccupancyRate !== undefined
                   ? `${displayOccupancyRate}%`

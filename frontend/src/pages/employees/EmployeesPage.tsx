@@ -282,11 +282,11 @@ export const EmployeesPage: React.FC = () => {
       const msg = code === 'SUBSCRIPTION_LIMIT_REACHED' ? 'Đã đạt hạn mức tài khoản hoạt động của gói. Liên hệ Innvyra để đổi gói.' : err.response?.data?.error?.message || err.response?.data?.message;
 
       if (code === 'LAST_ADMIN') {
-        appMessage.error('Không thể vô hiệu hóa Quản trị viên (ADMIN) cuối cùng còn lại trong khách sạn!');
+        appMessage.error('Không thể vô hiệu hóa Quản trị viên cuối cùng còn lại trong khách sạn!');
       } else if (code === 'ALREADY_DEACTIVATED') {
         appMessage.warning('Tài khoản nhân viên này đã bị vô hiệu hóa từ trước.');
       } else if (code === 'FORBIDDEN') {
-        appMessage.error('Bạn không có quyền vô hiệu hóa nhân viên có cấp bậc bằng hoặc cao hơn (Role Hierarchy).');
+        appMessage.error('Bạn không có quyền vô hiệu hóa nhân viên có cấp bậc bằng hoặc cao hơn.');
       } else {
         appMessage.error(msg || 'Thao tác vô hiệu hóa thất bại. Vui lòng thử lại.');
       }
@@ -309,7 +309,7 @@ export const EmployeesPage: React.FC = () => {
       if (code === 'ALREADY_ACTIVE') {
         appMessage.warning('Tài khoản nhân viên này đang hoạt động.');
       } else if (code === 'FORBIDDEN') {
-        appMessage.error('Bạn không có quyền mở lại tài khoản cho nhân viên có cấp bậc bằng hoặc cao hơn (Role Hierarchy).');
+        appMessage.error('Bạn không có quyền mở lại tài khoản cho nhân viên có cấp bậc bằng hoặc cao hơn.');
       } else {
         appMessage.error(msg || 'Thao tác mở lại tài khoản thất bại. Vui lòng thử lại.');
       }
@@ -322,7 +322,7 @@ export const EmployeesPage: React.FC = () => {
   // Table Columns
   const columns = useMemo<ColumnsType<EmployeeItem>>(() => [
     {
-      title: 'Họ và tên & Username',
+      title: 'Họ tên & Tên đăng nhập',
       key: 'nameAndUser',
       width: 320,
       render: (_, record) => {
@@ -638,7 +638,7 @@ export const EmployeesPage: React.FC = () => {
             Quản Lý Nhân Sự & Phân Quyền Tài Khoản
           </Title>
           <Text type="secondary" style={{ fontSize: 13 }}>
-            Danh bạ nhân viên, cấp phát tài khoản đăng nhập và kiểm soát quyền hạn theo Role Hierarchy.
+            Danh bạ nhân viên, cấp phát tài khoản đăng nhập và phân quyền nhân sự theo cấp bậc.
           </Text>
         </div>
 
@@ -697,7 +697,7 @@ export const EmployeesPage: React.FC = () => {
             styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
           >
             <Text type="secondary" style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-              Đang hoạt động (Active)
+              Đang hoạt động
             </Text>
             <div style={{ marginTop: 8, display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
               <Title level={3} style={{ margin: 0, color: '#15803d' }}>
@@ -716,7 +716,7 @@ export const EmployeesPage: React.FC = () => {
             styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' } }}
           >
             <Text type="secondary" style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-              Đã vô hiệu hóa (Disabled)
+              Đã vô hiệu hóa
             </Text>
             <div style={{ marginTop: 8, display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
               <Title level={3} style={{ margin: 0, color: '#64748b' }}>

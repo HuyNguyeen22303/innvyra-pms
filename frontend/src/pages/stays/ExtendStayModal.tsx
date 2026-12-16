@@ -174,7 +174,7 @@ export const ExtendStayModal: React.FC<ExtendStayModalProps> = ({
       title={
         <Space>
           <CalendarOutlined style={{ color: '#1677ff' }} />
-          <span>Gia hạn lưu trú (Stay Extension)</span>
+          <span>Gia hạn lưu trú</span>
         </Space>
       }
       open={open}
@@ -220,7 +220,7 @@ export const ExtendStayModal: React.FC<ExtendStayModalProps> = ({
               type="warning"
               showIcon
               icon={<WarningOutlined />}
-              title="Đơn đang quá ngày trả dự kiến (Overstay)"
+              title="Đơn đang quá ngày trả phòng dự kiến"
               description={`Ngày trả phòng hiện tại (${dayjs(reservation.checkOutDate).format('DD/MM/YYYY')}) đã qua hoặc đến hôm nay. Gia hạn sẽ tự động lấp đủ các đêm quá hạn và cộng phí phòng vào Folio.`}
             />
           )}

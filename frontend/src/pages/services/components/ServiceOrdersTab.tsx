@@ -562,7 +562,7 @@ export const ServiceOrdersTab: React.FC = () => {
           type="info"
           showIcon
           icon={<InfoCircleOutlined />}
-          title="Chính sách giá dịch vụ (Snapshot Pricing)"
+          title="Chính sách chốt giá dịch vụ"
           description="Đơn giá của từng dịch vụ được chụp (snapshot) cố định tại thời điểm tạo đơn. Khi bấm Hoàn thành, tiền dịch vụ sẽ tự động ghi nợ vào Sổ công nợ Folio."
           style={{ marginBottom: 16 }}
         />

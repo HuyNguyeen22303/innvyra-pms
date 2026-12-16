@@ -344,7 +344,7 @@ export const GuestsPage: React.FC = () => {
       case 'NATIONAL_ID':
         return 'CCCD / CMND';
       case 'PASSPORT':
-        return 'Hộ chiếu (Passport)';
+        return 'Hộ chiếu';
       case 'DRIVER_LICENSE':
         return 'Bằng lái xe';
       case 'OTHER':
@@ -524,7 +524,7 @@ export const GuestsPage: React.FC = () => {
           {canDelete && (
             <Popconfirm
               title="Lưu trữ / Xóa hồ sơ này?"
-              description="Hồ sơ sẽ được đánh dấu xóa mềm và lưu lại lịch sử kiểm toán (Audit Log)."
+              description="Hồ sơ sẽ được đánh dấu xóa mềm và lưu lại lịch sử thao tác."
               onConfirm={() => deleteGuest(record.id)}
               okText="Đồng ý xóa"
               cancelText="Hủy"
@@ -560,7 +560,7 @@ export const GuestsPage: React.FC = () => {
             <Tag color="cyan">{stats.total} hồ sơ</Tag>
           </Space>
           <Paragraph style={{ marginTop: 4, marginBottom: 0, color: '#475569', fontSize: 13 }}>
-            Quản lý thông tin định danh lưu trú, số CCCD/Passport mã hóa an toàn chuẩn AES-GCM và liên lạc khách sạn.
+            Quản lý thông tin định danh lưu trú, số CCCD/Hộ chiếu được mã hóa an toàn và liên lạc khách sạn.
           </Paragraph>
         </div>
 
@@ -585,8 +585,8 @@ export const GuestsPage: React.FC = () => {
       {/* Accountant Security Banner Notice */}
       {isAccountant && (
         <Alert
-          title="Chính sách Bảo vệ Dữ liệu Định danh Khách hàng (PII Protection)"
-          description="Bạn đang truy cập hệ thống với vai trò Kế toán. Theo chính sách bảo mật khách sạn, các thông tin định danh cá nhân nhạy cảm (Số điện thoại, Email, Số CCCD/Passport) được mã hóa bảo vệ; bạn chỉ có quyền tra cứu Mã và Họ tên khách hàng để phục vụ đối soát hóa đơn / Folio."
+          title="Chính sách bảo vệ dữ liệu định danh khách hàng"
+          description="Bạn đang truy cập hệ thống với vai trò Kế toán. Theo chính sách bảo mật khách sạn, các thông tin định danh cá nhân nhạy cảm (Số điện thoại, Email, Số CCCD/Hộ chiếu) được mã hóa bảo vệ; bạn chỉ có quyền tra cứu Mã và Họ tên khách hàng để phục vụ đối soát hóa đơn / Folio."
           type="info"
           showIcon
           icon={<SafetyCertificateOutlined style={{ color: '#0284c7' }} />}
