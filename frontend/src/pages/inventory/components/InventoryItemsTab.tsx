@@ -47,6 +47,7 @@ import type {
 } from "../../../types/inventory.types.ts";
 import { ItemDetailModal } from "./ItemDetailModal.tsx";
 import { StockAdjustmentModal } from "./StockAdjustmentModal.tsx";
+import { InventoryCodeCell } from "./InventoryCodeCell.tsx";
 import { DebouncedSearchInput } from "../../../components/DebouncedSearchInput.tsx";
 import {
   formatInventoryQuantity,
@@ -238,12 +239,9 @@ export const InventoryItemsTab: React.FC = () => {
       title: "Mã VT",
       dataIndex: "code",
       key: "code",
-      width: 120,
-      render: (code) => (
-        <Text strong copyable style={{ whiteSpace: "nowrap" }}>
-          {code}
-        </Text>
-      ),
+      width: 185,
+      ellipsis: { showTitle: false },
+      render: (code?: string) => <InventoryCodeCell code={code} strong />,
     },
     {
       title: "Tên vật tư",
@@ -518,7 +516,7 @@ export const InventoryItemsTab: React.FC = () => {
         dataSource={tableItemList}
         rowKey="id"
         loading={isLoading}
-        scroll={{ x: 1150 }}
+        scroll={{ x: 1340 }}
         pagination={{
           current: page,
           pageSize,

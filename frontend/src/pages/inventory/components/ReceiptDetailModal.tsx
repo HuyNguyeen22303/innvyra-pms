@@ -1,5 +1,6 @@
 import { ResponsiveTable as Table } from '../../../components/responsive/ResponsiveTable.tsx';
 import { SupplierSettlementPanel } from './SupplierSettlementPanel.tsx';
+import { InventoryCodeCell } from './InventoryCodeCell.tsx';
 import React from 'react';
 import { Modal, Descriptions, Tag, Typography, Button, Space, Grid } from 'antd';
 import { FileDoneOutlined } from '@ant-design/icons';
@@ -31,8 +32,9 @@ export const ReceiptDetailModal: React.FC<ReceiptDetailModalProps> = ({
       title: 'Mã VT',
       dataIndex: ['item', 'code'],
       key: 'code',
-      width: 110,
-      render: (code) => <Text copyable style={{ whiteSpace: 'nowrap' }}>{code}</Text>,
+      width: 185,
+      ellipsis: { showTitle: false },
+      render: (code?: string) => <InventoryCodeCell code={code} />,
     },
     {
       title: 'Tên vật tư',
@@ -173,7 +175,7 @@ export const ReceiptDetailModal: React.FC<ReceiptDetailModalProps> = ({
         size="small"
         pagination={false}
         bordered
-        scroll={{ x: 940 }}
+        scroll={{ x: 1015 }}
       />
       <SupplierSettlementPanel key={receipt.id} receiptId={receipt.id} open={open} />
     </Modal>

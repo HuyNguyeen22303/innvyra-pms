@@ -7,6 +7,7 @@ import { useAuthStore } from '../../../store/authStore.ts';
 import { formatHotelDate } from '../../../utils/hotelDate.ts';
 import type { StockIssueView, StockIssueItemView } from '../../../types/inventory.types.ts';
 import { formatInventoryQuantity } from '../../../utils/inventoryQuantity.ts';
+import { InventoryCodeCell } from './InventoryCodeCell.tsx';
 
 const { Text } = Typography;
 
@@ -30,8 +31,9 @@ export const IssueDetailModal: React.FC<IssueDetailModalProps> = ({
       title: 'Mã VT',
       dataIndex: ['item', 'code'],
       key: 'code',
-      width: 120,
-      render: (code) => <Text copyable style={{ whiteSpace: 'nowrap' }}>{code}</Text>,
+      width: 185,
+      ellipsis: { showTitle: false },
+      render: (code?: string) => <InventoryCodeCell code={code} />,
     },
     {
       title: 'Tên vật tư',
@@ -145,7 +147,7 @@ export const IssueDetailModal: React.FC<IssueDetailModalProps> = ({
         size="small"
         pagination={false}
         bordered
-        scroll={{ x: 750 }}
+        scroll={{ x: 820 }}
       />
     </Modal>
   );

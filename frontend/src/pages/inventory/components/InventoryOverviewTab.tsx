@@ -32,6 +32,7 @@ import type {
   InventorySummaryCategory,
 } from '../../../types/inventory.types.ts';
 import { ItemDetailModal } from './ItemDetailModal.tsx';
+import { InventoryCodeCell } from './InventoryCodeCell.tsx';
 import { useAuthStore } from '../../../store/authStore.ts';
 import { formatInventoryQuantity } from '../../../utils/inventoryQuantity.ts';
 
@@ -132,8 +133,9 @@ export const InventoryOverviewTab: React.FC<InventoryOverviewTabProps> = ({
       title: 'Mã VT',
       dataIndex: 'code',
       key: 'code',
-      width: 110,
-      render: (code) => <Text copyable style={{ whiteSpace: 'nowrap' }}>{code}</Text>,
+      width: 180,
+      ellipsis: { showTitle: false },
+      render: (code?: string) => <InventoryCodeCell code={code} />,
     },
     {
       title: 'Tên vật tư',
@@ -449,7 +451,7 @@ export const InventoryOverviewTab: React.FC<InventoryOverviewTabProps> = ({
                 dataSource={lowStockItems}
                 rowKey="id"
                 loading={isLowStockLoading}
-                scroll={{ x: 880 }}
+                scroll={{ x: 950 }}
                 pagination={{ pageSize: 5, size: 'small', showTotal: (t) => `Tổng ${t} mặt hàng` }}
                 size="middle"
               />
