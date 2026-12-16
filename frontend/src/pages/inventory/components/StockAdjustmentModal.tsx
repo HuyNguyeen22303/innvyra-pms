@@ -70,7 +70,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
       onClose();
       onSuccess?.();
     },
-    onError: (err: any) => {
+    onError: (err: unknown) => {
       appMessage.error(getInventoryErrorMessage(err, 'Không thể thực hiện điều chỉnh tồn kho.'));
     },
   });

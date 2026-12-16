@@ -226,11 +226,12 @@ export const OutstandingTab: React.FC<OutstandingTabProps> = React.memo(({
             showSizeChanger: false,
             onChange: (page) => setOutstandingPage(page),
           }}
-          onChange={(_pagination, _filters, sorter: any) => {
-            if (sorter.field) {
+          onChange={(_pagination, _filters, sorter) => {
+            const activeSorter = Array.isArray(sorter) ? sorter[0] : sorter;
+            if (activeSorter?.field) {
               setOutstandingSort({
-                sortBy: sorter.field === 'folioId' ? 'folioId' : 'outstandingBalance',
-                sortOrder: sorter.order === 'ascend' ? 'asc' : 'desc',
+                sortBy: activeSorter.field === 'folioId' ? 'folioId' : 'outstandingBalance',
+                sortOrder: activeSorter.order === 'ascend' ? 'asc' : 'desc',
               });
             }
           }}

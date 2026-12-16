@@ -27,16 +27,27 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { roomTypesApi } from '../../api/rooms.api.ts';
 import { useAuthStore } from '../../store/authStore.ts';
+import { getApiErrorMessage } from '../../utils/apiError.ts';
 import type { RoomTypeItem, CreateRoomTypeDto } from '../../types/rooms.types.ts';
 
 const { Title, Text, Paragraph } = Typography;
+
+interface RoomTypeFormValues {
+  code: string;
+  name: string;
+  description?: string;
+  maxAdults: number;
+  maxChildren?: number;
+  basePrice: number;
+  isActive?: boolean;
+}
 
 export const RoomTypesPage: React.FC = () => {
   const { message: appMessage } = AntdApp.useApp();
   const screens = Grid.useBreakpoint();
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
-  const [form] = Form.useForm();
+  const [form] = Form.useForm<RoomTypeFormValues>();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<RoomTypeItem | null>(null);
@@ -68,12 +79,8 @@ export const RoomTypesPage: React.FC = () => {
       form.resetFields();
       queryClient.invalidateQueries({ queryKey: ['roomTypes'] });
     },
-    onError: (err: any) => {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error?.message ||
-        'Không thể tạo hạng phòng.';
-      appMessage.error(msg);
+    onError: (err: unknown) => {
+      appMessage.error(getApiErrorMessage(err, 'Không thể tạo hạng phòng.'));
     },
   });
 
@@ -88,12 +95,8 @@ export const RoomTypesPage: React.FC = () => {
       form.resetFields();
       queryClient.invalidateQueries({ queryKey: ['roomTypes'] });
     },
-    onError: (err: any) => {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error?.message ||
-        'Cập nhật thất bại.';
-      appMessage.error(msg);
+    onError: (err: unknown) => {
+      appMessage.error(getApiErrorMessage(err, 'Cập nhật thất bại.'));
     },
   });
 
@@ -109,12 +112,8 @@ export const RoomTypesPage: React.FC = () => {
       );
       queryClient.invalidateQueries({ queryKey: ['roomTypes'] });
     },
-    onError: (err: any) => {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error?.message ||
-        'Thao tác không thành công.';
-      appMessage.error(msg);
+    onError: (err: unknown) => {
+      appMessage.error(getApiErrorMessage(err, 'Thao tác không thành công.'));
     },
   });
 
@@ -140,7 +139,7 @@ export const RoomTypesPage: React.FC = () => {
     form.setFieldsValue({
       code: record.code,
       name: record.name,
-      description: record.description,
+      description: record.description ?? undefined,
       maxAdults: record.maxAdults,
       maxChildren: record.maxChildren,
       basePrice: Number(record.basePrice),
@@ -150,7 +149,7 @@ export const RoomTypesPage: React.FC = () => {
     setIsModalOpen(true);
   }, [form]);
 
-  const handleSubmit = async (values: any) => {
+  const handleSubmit = async (values: RoomTypeFormValues) => {
     if (editingItem) {
       updateMutation.mutate({
         id: editingItem.id,
@@ -464,11 +463,11 @@ export const RoomTypesPage: React.FC = () => {
             rules={[{ required: true, message: 'Vui lòng nhập giá phòng!' }]}
           >
             <Space.Compact style={{ width: '100%' }}>
-              <InputNumber
+              <InputNumber<number>
                 min={100000}
                 step={50000}
-                formatter={(value) => `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                parser={(value) => (value ? Number(value.replace(/\$\s?|(,*)/g, '')) : 0) as any}
+                formatter={(value) => `${value ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                parser={(value) => (value ? Number(value.replace(/\$\s?|(,*)/g, '')) : 0)}
                 style={{ width: '100%' }}
               />
               <Button style={{ pointerEvents: 'none', background: '#fafafa', color: '#64748b' }}>

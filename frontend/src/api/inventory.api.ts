@@ -29,9 +29,9 @@ import type {
 } from '../types/inventory.types.ts';
 
 // Helper to remove undefined, null or empty string keys to strictly conform to backend Zod schemas
-const cleanParams = <T extends Record<string, any>>(params?: T): Partial<T> | undefined => {
+const cleanParams = <T extends object>(params?: T): Partial<T> | undefined => {
   if (!params) return undefined;
-  const cleaned: Record<string, any> = {};
+  const cleaned: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(params)) {
     if (val !== undefined && val !== null && val !== '') {
       cleaned[key] = val;
@@ -40,9 +40,30 @@ const cleanParams = <T extends Record<string, any>>(params?: T): Partial<T> | un
   return cleaned as Partial<T>;
 };
 
-export const getInventoryErrorMessage = (error: any, fallbackMessage: string): string => {
-  const code = error?.response?.data?.error?.code;
-  const message = error?.response?.data?.error?.message || error?.response?.data?.message;
+interface InventoryErrorDetail {
+  path?: string;
+  message?: string;
+}
+
+interface InventoryAxiosLikeError {
+  response?: {
+    status?: number;
+    data?: {
+      message?: string;
+      error?: {
+        code?: string;
+        message?: string;
+        details?: InventoryErrorDetail[];
+      };
+    };
+  };
+}
+
+export const getInventoryErrorMessage = (error: unknown, fallbackMessage: string): string => {
+  const err = (error && typeof error === 'object' ? error : {}) as InventoryAxiosLikeError;
+  const code = err.response?.data?.error?.code;
+  const message = err.response?.data?.error?.message || err.response?.data?.message;
+  const details = err.response?.data?.error?.details;
 
   switch (code) {
     case 'PREPARATION_EXCEEDS_CAPACITY': return 'Số người lớn hoặc trẻ em cần chuẩn bị vượt sức chứa của hạng phòng.';
@@ -74,9 +95,9 @@ export const getInventoryErrorMessage = (error: any, fallbackMessage: string): s
     case 'ITEM_INACTIVE':
       return 'Vật tư đang bị ngừng hoạt động, không thể nhập/xuất/kiểm kê.';
     case 'INSUFFICIENT_STOCK':
-      if (Array.isArray(error?.response?.data?.error?.details)) {
-        const detail = (path:string) => error.response.data.error.details.find((row:{path:string;message:string})=>row.path===path)?.message;
-        if (detail('itemName')) return `Không đủ ${detail('itemName')}: còn ${formatInventoryQuantity(detail('available'))}, cần ${formatInventoryQuantity(detail('requested'))} ${detail('unit')??''}.`;
+      if (Array.isArray(details)) {
+        const detail = (path: string) => details.find((row) => row.path === path)?.message;
+        if (detail('itemName')) return `Không đủ ${detail('itemName')}: còn ${formatInventoryQuantity(detail('available'))}, cần ${formatInventoryQuantity(detail('requested'))} ${detail('unit') ?? ''}.`;
       }
       return message || 'Tồn kho khả dụng không đủ để thực hiện xuất kho.';
     case 'RECEIPT_NUMBER_EXISTS':
@@ -86,7 +107,7 @@ export const getInventoryErrorMessage = (error: any, fallbackMessage: string): s
     case 'ADJUSTMENT_NUMBER_EXISTS':
       return 'Mã số phiếu điều chỉnh đã tồn tại.';
     default:
-      if (error?.response?.status === 403) {
+      if (err.response?.status === 403) {
         return 'Bạn không có quyền thực hiện thao tác này.';
       }
       return message || fallbackMessage;

@@ -4,6 +4,7 @@ interface ApiErrorDetail {
 }
 
 interface ApiErrorPayload {
+  code?: string;
   message?: string;
   details?: ApiErrorDetail[];
   error?: {
@@ -22,7 +23,8 @@ interface AxiosLikeError {
 
 export function getApiErrorCode(err: unknown): string | undefined {
   if (!err || typeof err !== 'object') return undefined;
-  return (err as AxiosLikeError).response?.data?.error?.code;
+  const payload = (err as AxiosLikeError).response?.data;
+  return payload?.error?.code || payload?.code;
 }
 
 export function getApiErrorStatus(err: unknown): number | undefined {
