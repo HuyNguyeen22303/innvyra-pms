@@ -1,23 +1,22 @@
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
-const json = (schema: object) => ({ 'application/json': { schema } });
+import {
+  bearerSecurity,
+  csrfHeaderStrict as csrf,
+  dataEnvelope as envelope,
+  error,
+  json,
+  jsonBody as body,
+  nullable,
+  pathParam,
+  platformBearerSecurity,
+  ref,
+  timestamp as dateTime,
+  unsignedId as id,
+} from './openapi-helpers.js';
+
 const text = (maxLength: number) => ({ type: 'string', maxLength });
-const nullableText = (maxLength: number) => ({ ...text(maxLength), nullable: true });
-const id = { type: 'string', pattern: '^[1-9][0-9]{0,19}$' };
-const dateTime = { type: 'string', format: 'date-time' };
-const csrf = {
-  name: 'X-CSRF-Protection',
-  in: 'header',
-  required: true,
-  schema: { type: 'string', enum: ['1'] },
-};
-const parameter = (name: string) => ({ name, in: 'path', required: true, schema: id });
-const envelope = (schema: object) => ({
-  type: 'object',
-  required: ['success', 'data'],
-  properties: { success: { type: 'boolean', enum: [true] }, data: schema },
-});
+const nullableText = (maxLength: number) => nullable(text(maxLength));
+const parameter = (name: string) => pathParam(name, id);
 const result = (schema: object) => ({ description: 'Success', content: json(envelope(schema)) });
-const error = (description: string) => ({ description, content: json(ref('Error')) });
 const errors = {
   401: error('Invalid, expired or wrong-realm credentials'),
   403: error('Forbidden, password change required, or CSRF rejected'),
@@ -89,7 +88,6 @@ const issued = {
     },
   },
 };
-const body = (schema: object) => ({ required: true, content: json(schema) });
 const operation = (
   summary: string,
   schema: object,
@@ -99,7 +97,7 @@ const operation = (
 ) => ({
   tags: ['Platform Hotels'],
   summary,
-  security: [{ platformBearerAuth: [] }],
+  security: platformBearerSecurity,
   parameters: [...parameters, ...(write ? [csrf] : [])],
   ...(input ? { requestBody: body(input) } : {}),
   responses: { 200: result(schema), ...errors },
@@ -330,7 +328,7 @@ export const hotelPaths = {
         ref('HotelProfile'),
       ),
       tags: ['Hotel Profile'],
-      security: [{ bearerAuth: [] }],
+      security: bearerSecurity,
     },
     patch: {
       ...operation(
@@ -341,7 +339,7 @@ export const hotelPaths = {
         ref('HotelProfileUpdate'),
       ),
       tags: ['Hotel Profile'],
-      security: [{ bearerAuth: [] }],
+      security: bearerSecurity,
     },
   },
   '/auth/change-password': {
@@ -354,7 +352,7 @@ export const hotelPaths = {
         ref('PlatformChangePasswordInput'),
       ),
       tags: ['Authentication'],
-      security: [{ bearerAuth: [] }],
+      security: bearerSecurity,
       responses: {
         200: result({ type: 'object' }),
         400: error('Current password is incorrect'),

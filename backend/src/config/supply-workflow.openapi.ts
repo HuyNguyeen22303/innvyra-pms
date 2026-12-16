@@ -1,16 +1,22 @@
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
+import {
+  bearerSecurity,
+  csrfHeaderStrict,
+  error,
+  idPathParam,
+  json,
+  jsonBody,
+  nullable,
+  positiveId as id,
+  ref,
+  strictObject,
+  timestamp as time,
+} from './openapi-helpers.js';
+
 const text = { type: 'string' },
-  id = { ...text, pattern: '^[1-9][0-9]*$' },
-  decimal = { ...text, pattern: '^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,2})?$' },
-  time = { ...text, format: 'date-time' };
-const obj = (properties: Record<string, unknown>, required: string[] = []) => ({
-  type: 'object',
-  properties,
-  required,
-  additionalProperties: false,
-});
+  decimal = { ...text, pattern: '^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,2})?$' };
+const obj = (properties: Record<string, unknown>, required: string[] = []) =>
+  strictObject(properties, required);
 const array = (items: object) => ({ type: 'array', items });
-const nullable = (schema: object) => ({ ...schema, nullable: true });
 const actor = obj({ id, fullName: text });
 const materialType = { ...text, enum: ['CONSUMABLE', 'REUSABLE', 'UNCLASSIFIED'] };
 const usageBasis = {
@@ -177,7 +183,7 @@ function operation(
     tags: [finance ? 'Reports' : 'Inventory'],
     summary,
     description: `Current hotel only. Roles: ${roles.join(', ')}. Decimal strings retain exact database precision. Writes are serialized with the shared hotel lock. Confirmed supplier payments affect cash by paidAt; reversals affect cash by reversedAt. Purchase receipt dates do not imply payment.`,
-    security: [{ bearerAuth: [] }],
+    security: bearerSecurity,
     'x-required-roles': roles,
     parameters: finance
       ? [
@@ -199,36 +205,17 @@ function operation(
             schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
           },
         ]
-      : [
-          { name: 'id', in: 'path', required: true, schema: id },
-          ...(body
-            ? [
-                {
-                  name: 'X-CSRF-Protection',
-                  in: 'header',
-                  required: true,
-                  schema: { type: 'string', enum: ['1'] },
-                },
-              ]
-            : []),
-        ],
-    ...(body
-      ? { requestBody: { required: true, content: { 'application/json': { schema: ref(body) } } } }
-      : {}),
+      : [idPathParam(id), ...(body ? [csrfHeaderStrict] : [])],
+    ...(body ? { requestBody: jsonBody(ref(body)) } : {}),
     responses: {
       [output === 'SupplierSettlement' && body === 'SupplierPaymentInput' ? 201 : 200]: {
         description: 'Success',
-        content: {
-          'application/json': { schema: obj({ success: { type: 'boolean' }, data: ref(output) }) },
-        },
+        content: json(obj({ success: { type: 'boolean' }, data: ref(output) })),
       },
       ...Object.fromEntries(
         [401, 403, 404, 409, 422, 500].map((status) => [
           status,
-          {
-            description: 'Authentication, permissions, validation or transactional conflict',
-            content: { 'application/json': { schema: ref('Error') } },
-          },
+          error('Authentication, permissions, validation or transactional conflict'),
         ]),
       ),
     },

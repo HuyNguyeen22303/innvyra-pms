@@ -1,16 +1,22 @@
 import { inventoryPermissions } from '../modules/inventory/inventory.types.js';
+import {
+  bearerSecurity as security,
+  csrfHeaderWithDescription,
+  envelope,
+  error,
+  idPathParam,
+  idSchema,
+  json,
+  jsonBody,
+  limitParam,
+  pageEnvelope,
+  pageParam,
+  queryParam,
+  ref,
+  timestamp,
+} from './openapi-helpers.js';
 
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
-const json = (schema: object, example?: object) => ({
-  'application/json': { schema, ...(example ? { example } : {}) },
-});
-const error = (description: string) => ({ description, content: json(ref('Error')) });
-const id = {
-  type: 'string',
-  pattern: '^[1-9][0-9]{0,19}$',
-  description: 'Unsigned BIGINT decimal string',
-  example: '1',
-};
+const id = idSchema({ description: 'Unsigned BIGINT decimal string', example: '1' });
 const inventoryDecimal = {
   oneOf: [
     { type: 'string', pattern: '^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,2})?$' },
@@ -19,66 +25,11 @@ const inventoryDecimal = {
   description:
     'Non-negative DECIMAL(14,2): at most 12 integer and 2 fractional digits. Receipt line totals round half up to 2 digits; the header sums rounded lines. Out-of-range amounts/stock return 422 atomically.',
 };
-const timestamp = { type: 'string', format: 'date-time' };
 
-const security = [{ bearerAuth: [] }];
-const csrf = {
-  name: 'X-CSRF-Protection',
-  in: 'header',
-  required: true,
-  description: 'Required custom header for CSRF protection on mutating requests.',
-  schema: { type: 'string', enum: ['1'], default: '1' },
-};
-const idParam = { name: 'id', in: 'path', required: true, schema: id };
-
-const pageParam = {
-  name: 'page',
-  in: 'query',
-  required: false,
-  schema: { type: 'integer', minimum: 1, default: 1 },
-};
-const limitParam = {
-  name: 'limit',
-  in: 'query',
-  required: false,
-  schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
-};
-
-const envelope = (data: object) => ({
-  type: 'object',
-  required: ['success', 'message', 'data'],
-  properties: {
-    success: { type: 'boolean', enum: [true] },
-    message: { type: 'string' },
-    data,
-  },
-});
-
-const pageEnvelope = (itemSchema: object) => ({
-  type: 'object',
-  required: ['success', 'message', 'data'],
-  properties: {
-    success: { type: 'boolean', enum: [true] },
-    message: { type: 'string' },
-    data: {
-      type: 'object',
-      required: ['items', 'pagination'],
-      properties: {
-        items: { type: 'array', items: itemSchema },
-        pagination: {
-          type: 'object',
-          required: ['page', 'limit', 'total', 'totalPages'],
-          properties: {
-            page: { type: 'integer' },
-            limit: { type: 'integer' },
-            total: { type: 'integer' },
-            totalPages: { type: 'integer' },
-          },
-        },
-      },
-    },
-  },
-});
+const csrf = csrfHeaderWithDescription(
+  'Required custom header for CSRF protection on mutating requests.',
+);
+const idParam = idPathParam(id);
 
 export const inventorySchemas = {
   InventoryCategory: {
@@ -529,520 +480,344 @@ export const inventorySchemas = {
   },
 };
 
+const readErrors = {
+  401: error('Unauthorized'),
+  403: error('Forbidden'),
+  500: error('Internal server error'),
+};
+const writeErrors = {
+  400: error('Malformed request'),
+  401: error('Unauthorized'),
+  403: error('Forbidden / CSRF rejected'),
+  422: error('Validation failed'),
+  500: error('Internal server error'),
+};
+const deactivateErrors = {
+  401: error('Unauthorized'),
+  403: error('Forbidden / CSRF rejected'),
+  500: error('Internal server error'),
+};
+const searchParam = queryParam('search', { type: 'string' });
+const isActiveParam = queryParam('isActive', { type: 'boolean' });
+const dateRangeParams = [
+  queryParam('startDate', { type: 'string', format: 'date' }),
+  queryParam('endDate', { type: 'string', format: 'date' }),
+];
+
+const readOp = (
+  summary: string,
+  responseDesc: string,
+  schema: string,
+  options: {
+    description?: string;
+    parameters?: object[];
+    paged?: boolean;
+    notFound?: string;
+  } = {},
+) => ({
+  tags: ['Inventory'],
+  summary,
+  ...(options.description !== undefined ? { description: options.description } : {}),
+  security,
+  ...(options.parameters ? { parameters: options.parameters } : {}),
+  responses: {
+    200: {
+      description: responseDesc,
+      content: json(options.paged ? pageEnvelope(ref(schema)) : envelope(ref(schema))),
+    },
+    ...readErrors,
+    ...(options.notFound ? { 404: error(options.notFound) } : {}),
+  },
+});
+
+const writeOp = (
+  summary: string,
+  bodySchema: string,
+  responseDesc: string,
+  responseSchema: string,
+  options: {
+    description?: string;
+    created?: boolean;
+    withId?: boolean;
+    extraParams?: object[];
+    notFound?: string;
+    conflict?: string;
+  } = {},
+) => ({
+  tags: ['Inventory'],
+  summary,
+  ...(options.description !== undefined ? { description: options.description } : {}),
+  security,
+  parameters: [
+    ...(options.withId ? [idParam] : []),
+    csrf,
+    ...(options.extraParams ?? []),
+  ],
+  requestBody: jsonBody(ref(bodySchema)),
+  responses: {
+    [options.created ? 201 : 200]: {
+      description: responseDesc,
+      content: json(envelope(ref(responseSchema))),
+    },
+    ...writeErrors,
+    ...(options.notFound ? { 404: error(options.notFound) } : {}),
+    ...(options.conflict ? { 409: error(options.conflict) } : {}),
+  },
+});
+
+const deactivateOp = (
+  summary: string,
+  responseDesc: string,
+  responseSchema: string,
+  options: { description?: string; notFound: string; conflict?: string },
+) => ({
+  tags: ['Inventory'],
+  summary,
+  ...(options.description !== undefined ? { description: options.description } : {}),
+  security,
+  parameters: [idParam, csrf],
+  responses: {
+    200: { description: responseDesc, content: json(envelope(ref(responseSchema))) },
+    ...deactivateErrors,
+    404: error(options.notFound),
+    ...(options.conflict ? { 409: error(options.conflict) } : {}),
+  },
+});
+
 export const inventoryPaths = {
   '/inventory/summary': {
-    get: {
-      tags: ['Inventory'],
-      summary: 'Get inventory summary dashboard',
-      description: `Roles: ${inventoryPermissions.summaryRead.join(', ')}. Scoped to authenticated user\\'s hotel.`,
-      security,
-      responses: {
-        200: {
-          description: 'Inventory summary overview',
-          content: json(envelope(ref('InventorySummary'))),
-        },
-        401: error('Unauthorized'),
-        403: error('Forbidden'),
-        500: error('Internal server error'),
+    get: readOp(
+      'Get inventory summary dashboard',
+      'Inventory summary overview',
+      'InventorySummary',
+      {
+        description: `Roles: ${inventoryPermissions.summaryRead.join(', ')}. Scoped to authenticated user\\'s hotel.`,
       },
-    },
+    ),
   },
   '/inventory/low-stock': {
-    get: {
-      tags: ['Inventory'],
-      summary: 'Get low stock items list',
+    get: readOp('Get low stock items list', 'Low stock items', 'InventoryItem', {
       description: `Roles: ${inventoryPermissions.lowStockRead.join(', ')}. Lists active items whose current stock is at or below their configured minStockLevel.`,
-      security,
-      parameters: [
-        pageParam,
-        limitParam,
-        { name: 'categoryId', in: 'query', required: false, schema: id },
-      ],
-      responses: {
-        200: { description: 'Low stock items', content: json(pageEnvelope(ref('InventoryItem'))) },
-        401: error('Unauthorized'),
-        403: error('Forbidden'),
-        500: error('Internal server error'),
-      },
-    },
+      parameters: [pageParam, limitParam, queryParam('categoryId', id)],
+      paged: true,
+    }),
   },
   '/inventory/categories': {
-    post: {
-      tags: ['Inventory'],
-      summary: 'Create inventory category',
-      description: `Roles: ${inventoryPermissions.categoryWrite.join(', ')}. Requires X-CSRF-Protection: 1.`,
-      security,
-      parameters: [csrf],
-      requestBody: { required: true, content: json(ref('CreateInventoryCategory')) },
-      responses: {
-        201: { description: 'Category created', content: json(envelope(ref('InventoryCategory'))) },
-        400: error('Malformed request'),
-        401: error('Unauthorized'),
-        403: error('Forbidden / CSRF rejected'),
-        409: error('Category code already exists in this hotel'),
-        422: error('Validation failed'),
-        500: error('Internal server error'),
+    post: writeOp(
+      'Create inventory category',
+      'CreateInventoryCategory',
+      'Category created',
+      'InventoryCategory',
+      {
+        description: `Roles: ${inventoryPermissions.categoryWrite.join(', ')}. Requires X-CSRF-Protection: 1.`,
+        created: true,
+        conflict: 'Category code already exists in this hotel',
       },
-    },
-    get: {
-      tags: ['Inventory'],
-      summary: 'List inventory categories',
+    ),
+    get: readOp('List inventory categories', 'Categories list', 'InventoryCategory', {
       description: `Roles: ${inventoryPermissions.categoryRead.join(', ')}.`,
-      security,
-      parameters: [
-        pageParam,
-        limitParam,
-        { name: 'search', in: 'query', required: false, schema: { type: 'string' } },
-        { name: 'isActive', in: 'query', required: false, schema: { type: 'boolean' } },
-      ],
-      responses: {
-        200: {
-          description: 'Categories list',
-          content: json(pageEnvelope(ref('InventoryCategory'))),
-        },
-        401: error('Unauthorized'),
-        403: error('Forbidden'),
-        500: error('Internal server error'),
-      },
-    },
+      parameters: [pageParam, limitParam, searchParam, isActiveParam],
+      paged: true,
+    }),
   },
   '/inventory/categories/{id}': {
-    get: {
-      tags: ['Inventory'],
-      summary: 'Get inventory category details',
-      security,
+    get: readOp('Get inventory category details', 'Category details', 'InventoryCategory', {
       parameters: [idParam],
-      responses: {
-        200: { description: 'Category details', content: json(envelope(ref('InventoryCategory'))) },
-        401: error('Unauthorized'),
-        403: error('Forbidden'),
-        404: error('Category not found'),
-        500: error('Internal server error'),
+      notFound: 'Category not found',
+    }),
+    patch: writeOp(
+      'Update inventory category',
+      'UpdateInventoryCategory',
+      'Category updated',
+      'InventoryCategory',
+      {
+        withId: true,
+        notFound: 'Category not found',
+        conflict: 'Category code already exists',
       },
-    },
-    patch: {
-      tags: ['Inventory'],
-      summary: 'Update inventory category',
-      security,
-      parameters: [idParam, csrf],
-      requestBody: { required: true, content: json(ref('UpdateInventoryCategory')) },
-      responses: {
-        200: { description: 'Category updated', content: json(envelope(ref('InventoryCategory'))) },
-        400: error('Malformed request'),
-        401: error('Unauthorized'),
-        403: error('Forbidden / CSRF rejected'),
-        404: error('Category not found'),
-        409: error('Category code already exists'),
-        422: error('Validation failed'),
-        500: error('Internal server error'),
-      },
-    },
+    ),
   },
   '/inventory/categories/{id}/deactivate': {
-    patch: {
-      tags: ['Inventory'],
-      summary: 'Deactivate inventory category',
-      description: 'Deactivates category if no items are currently assigned to it.',
-      security,
-      parameters: [idParam, csrf],
-      responses: {
-        200: {
-          description: 'Category deactivated',
-          content: json(envelope(ref('InventoryCategory'))),
-        },
-        401: error('Unauthorized'),
-        403: error('Forbidden / CSRF rejected'),
-        404: error('Category not found'),
-        409: error('Cannot deactivate category still in use by items'),
-        500: error('Internal server error'),
+    patch: deactivateOp(
+      'Deactivate inventory category',
+      'Category deactivated',
+      'InventoryCategory',
+      {
+        description: 'Deactivates category if no items are currently assigned to it.',
+        notFound: 'Category not found',
+        conflict: 'Cannot deactivate category still in use by items',
       },
-    },
+    ),
   },
   '/inventory/suppliers': {
-    post: {
-      tags: ['Inventory'],
-      summary: 'Create supplier',
+    post: writeOp('Create supplier', 'CreateSupplier', 'Supplier created', 'Supplier', {
       description: `Roles: ${inventoryPermissions.supplierWrite.join(', ')}. Requires X-CSRF-Protection: 1.`,
-      security,
-      parameters: [csrf],
-      requestBody: { required: true, content: json(ref('CreateSupplier')) },
-      responses: {
-        201: { description: 'Supplier created', content: json(envelope(ref('Supplier'))) },
-        400: error('Malformed request'),
-        401: error('Unauthorized'),
-        403: error('Forbidden / CSRF rejected'),
-        409: error('Supplier code already exists'),
-        422: error('Validation failed'),
-        500: error('Internal server error'),
-      },
-    },
-    get: {
-      tags: ['Inventory'],
-      summary: 'List suppliers',
+      created: true,
+      conflict: 'Supplier code already exists',
+    }),
+    get: readOp('List suppliers', 'Suppliers list', 'Supplier', {
       description: `Roles: ${inventoryPermissions.supplierRead.join(', ')}.`,
-      security,
-      parameters: [
-        pageParam,
-        limitParam,
-        { name: 'search', in: 'query', required: false, schema: { type: 'string' } },
-        { name: 'isActive', in: 'query', required: false, schema: { type: 'boolean' } },
-      ],
-      responses: {
-        200: { description: 'Suppliers list', content: json(pageEnvelope(ref('Supplier'))) },
-        401: error('Unauthorized'),
-        403: error('Forbidden'),
-        500: error('Internal server error'),
-      },
-    },
+      parameters: [pageParam, limitParam, searchParam, isActiveParam],
+      paged: true,
+    }),
   },
   '/inventory/suppliers/{id}': {
-    get: {
-      tags: ['Inventory'],
-      summary: 'Get supplier details',
-      security,
+    get: readOp('Get supplier details', 'Supplier details', 'Supplier', {
       parameters: [idParam],
-      responses: {
-        200: { description: 'Supplier details', content: json(envelope(ref('Supplier'))) },
-        401: error('Unauthorized'),
-        403: error('Forbidden'),
-        404: error('Supplier not found'),
-        500: error('Internal server error'),
-      },
-    },
-    patch: {
-      tags: ['Inventory'],
-      summary: 'Update supplier',
-      security,
-      parameters: [idParam, csrf],
-      requestBody: { required: true, content: json(ref('UpdateSupplier')) },
-      responses: {
-        200: { description: 'Supplier updated', content: json(envelope(ref('Supplier'))) },
-        400: error('Malformed request'),
-        401: error('Unauthorized'),
-        403: error('Forbidden / CSRF rejected'),
-        404: error('Supplier not found'),
-        409: error('Supplier code already exists'),
-        422: error('Validation failed'),
-        500: error('Internal server error'),
-      },
-    },
+      notFound: 'Supplier not found',
+    }),
+    patch: writeOp('Update supplier', 'UpdateSupplier', 'Supplier updated', 'Supplier', {
+      withId: true,
+      notFound: 'Supplier not found',
+      conflict: 'Supplier code already exists',
+    }),
   },
   '/inventory/suppliers/{id}/deactivate': {
-    patch: {
-      tags: ['Inventory'],
-      summary: 'Deactivate supplier',
-      security,
-      parameters: [idParam, csrf],
-      responses: {
-        200: { description: 'Supplier deactivated', content: json(envelope(ref('Supplier'))) },
-        401: error('Unauthorized'),
-        403: error('Forbidden / CSRF rejected'),
-        404: error('Supplier not found'),
-        500: error('Internal server error'),
-      },
-    },
+    patch: deactivateOp('Deactivate supplier', 'Supplier deactivated', 'Supplier', {
+      notFound: 'Supplier not found',
+    }),
   },
   '/inventory/items': {
-    post: {
-      tags: ['Inventory'],
-      summary: 'Create inventory item',
-      description: `Roles: ${inventoryPermissions.itemWrite.join(', ')}. Requires X-CSRF-Protection: 1. Current stock starts at 0.00 and cannot be set directly.`,
-      security,
-      parameters: [csrf],
-      requestBody: { required: true, content: json(ref('CreateInventoryItem')) },
-      responses: {
-        201: { description: 'Item created', content: json(envelope(ref('InventoryItem'))) },
-        400: error('Malformed request'),
-        401: error('Unauthorized'),
-        403: error('Forbidden / CSRF rejected'),
-        404: error('Category not found or inactive'),
-        409: error('Item code already exists'),
-        422: error('Validation failed'),
-        500: error('Internal server error'),
+    post: writeOp(
+      'Create inventory item',
+      'CreateInventoryItem',
+      'Item created',
+      'InventoryItem',
+      {
+        description: `Roles: ${inventoryPermissions.itemWrite.join(', ')}. Requires X-CSRF-Protection: 1. Current stock starts at 0.00 and cannot be set directly.`,
+        created: true,
+        notFound: 'Category not found or inactive',
+        conflict: 'Item code already exists',
       },
-    },
-    get: {
-      tags: ['Inventory'],
-      summary: 'List inventory items',
+    ),
+    get: readOp('List inventory items', 'Inventory items list', 'InventoryItem', {
       description: `Roles: ${inventoryPermissions.itemRead.join(', ')}. Supports search, category filter, stock status filter, and pagination.`,
-      security,
       parameters: [
         pageParam,
         limitParam,
-        { name: 'search', in: 'query', required: false, schema: { type: 'string' } },
-        { name: 'categoryId', in: 'query', required: false, schema: id },
-        { name: 'isActive', in: 'query', required: false, schema: { type: 'boolean' } },
-        {
-          name: 'stockStatus',
-          in: 'query',
-          required: false,
-          schema: {
-            type: 'string',
-            enum: ['ALL', 'IN_STOCK', 'LOW_STOCK', 'OUT_OF_STOCK'],
-            default: 'ALL',
-          },
-        },
+        searchParam,
+        queryParam('categoryId', id),
+        isActiveParam,
+        queryParam('stockStatus', {
+          type: 'string',
+          enum: ['ALL', 'IN_STOCK', 'LOW_STOCK', 'OUT_OF_STOCK'],
+          default: 'ALL',
+        }),
       ],
-      responses: {
-        200: {
-          description: 'Inventory items list',
-          content: json(pageEnvelope(ref('InventoryItem'))),
-        },
-        401: error('Unauthorized'),
-        403: error('Forbidden'),
-        500: error('Internal server error'),
-      },
-    },
+      paged: true,
+    }),
   },
   '/inventory/items/{id}': {
-    get: {
-      tags: ['Inventory'],
-      summary: 'Get inventory item details',
-      security,
+    get: readOp('Get inventory item details', 'Item details', 'InventoryItem', {
       parameters: [idParam],
-      responses: {
-        200: { description: 'Item details', content: json(envelope(ref('InventoryItem'))) },
-        401: error('Unauthorized'),
-        403: error('Forbidden'),
-        404: error('Item not found'),
-        500: error('Internal server error'),
+      notFound: 'Item not found',
+    }),
+    patch: writeOp(
+      'Update inventory item',
+      'UpdateInventoryItem',
+      'Item updated',
+      'InventoryItem',
+      {
+        description: 'Updates item details. Current stock cannot be altered here.',
+        withId: true,
+        notFound: 'Item or category not found',
+        conflict: 'Item code already exists',
       },
-    },
-    patch: {
-      tags: ['Inventory'],
-      summary: 'Update inventory item',
-      description: 'Updates item details. Current stock cannot be altered here.',
-      security,
-      parameters: [idParam, csrf],
-      requestBody: { required: true, content: json(ref('UpdateInventoryItem')) },
-      responses: {
-        200: { description: 'Item updated', content: json(envelope(ref('InventoryItem'))) },
-        400: error('Malformed request'),
-        401: error('Unauthorized'),
-        403: error('Forbidden / CSRF rejected'),
-        404: error('Item or category not found'),
-        409: error('Item code already exists'),
-        422: error('Validation failed'),
-        500: error('Internal server error'),
-      },
-    },
+    ),
   },
   '/inventory/items/{id}/deactivate': {
-    patch: {
-      tags: ['Inventory'],
-      summary: 'Deactivate inventory item',
+    patch: deactivateOp('Deactivate inventory item', 'Item deactivated', 'InventoryItem', {
       description: 'Soft deactivation of inventory item. Hard delete is never allowed.',
-      security,
-      parameters: [idParam, csrf],
-      responses: {
-        200: { description: 'Item deactivated', content: json(envelope(ref('InventoryItem'))) },
-        401: error('Unauthorized'),
-        403: error('Forbidden / CSRF rejected'),
-        404: error('Item not found'),
-        500: error('Internal server error'),
-      },
-    },
+      notFound: 'Item not found',
+    }),
   },
   '/inventory/receipts': {
-    post: {
-      tags: ['Inventory'],
-      summary: 'Create stock receipt (Nhập kho)',
-      description: `Roles: ${inventoryPermissions.receiptWrite.join(', ')}. Increases item stock and logs inventory movements in an atomic database transaction.`,
-      security,
-      parameters: [csrf],
-      requestBody: { required: true, content: json(ref('CreateStockReceipt')) },
-      responses: {
-        201: { description: 'Stock receipt created', content: json(envelope(ref('StockReceipt'))) },
-        400: error('Malformed request'),
-        401: error('Unauthorized'),
-        403: error('Forbidden / CSRF rejected'),
-        404: error('Supplier or item not found'),
-        409: error('Supplier or item inactive, or receipt number duplicate'),
-        422: error('Validation failed'),
-        500: error('Internal server error'),
+    post: writeOp(
+      'Create stock receipt (Nhập kho)',
+      'CreateStockReceipt',
+      'Stock receipt created',
+      'StockReceipt',
+      {
+        description: `Roles: ${inventoryPermissions.receiptWrite.join(', ')}. Increases item stock and logs inventory movements in an atomic database transaction.`,
+        created: true,
+        notFound: 'Supplier or item not found',
+        conflict: 'Supplier or item inactive, or receipt number duplicate',
       },
-    },
-    get: {
-      tags: ['Inventory'],
-      summary: 'List stock receipts',
-      security,
-      parameters: [
-        pageParam,
-        limitParam,
-        { name: 'supplierId', in: 'query', required: false, schema: id },
-        {
-          name: 'startDate',
-          in: 'query',
-          required: false,
-          schema: { type: 'string', format: 'date' },
-        },
-        {
-          name: 'endDate',
-          in: 'query',
-          required: false,
-          schema: { type: 'string', format: 'date' },
-        },
-      ],
-      responses: {
-        200: {
-          description: 'Stock receipts list',
-          content: json(pageEnvelope(ref('StockReceipt'))),
-        },
-        401: error('Unauthorized'),
-        403: error('Forbidden'),
-        500: error('Internal server error'),
-      },
-    },
+    ),
+    get: readOp('List stock receipts', 'Stock receipts list', 'StockReceipt', {
+      parameters: [pageParam, limitParam, queryParam('supplierId', id), ...dateRangeParams],
+      paged: true,
+    }),
   },
   '/inventory/receipts/{id}': {
-    get: {
-      tags: ['Inventory'],
-      summary: 'Get stock receipt details',
-      security,
+    get: readOp('Get stock receipt details', 'Receipt details with items', 'StockReceipt', {
       parameters: [idParam],
-      responses: {
-        200: {
-          description: 'Receipt details with items',
-          content: json(envelope(ref('StockReceipt'))),
-        },
-        401: error('Unauthorized'),
-        403: error('Forbidden'),
-        404: error('Receipt not found'),
-        500: error('Internal server error'),
-      },
-    },
+      notFound: 'Receipt not found',
+    }),
   },
   '/inventory/issues': {
-    post: {
-      tags: ['Inventory'],
-      summary: 'Create stock issue (Xuất kho)',
-      description: `Roles: ${inventoryPermissions.issueWrite.join(', ')}. Decreases stock and logs movements in an atomic transaction with row locking. Retry the same request with the same Idempotency-Key to retrieve the original issue without deducting stock again.`,
-      security,
-      parameters: [
-        csrf,
-        { name: 'Idempotency-Key', in: 'header', required: false, schema: { type: 'string', minLength: 8, maxLength: 128 } },
-      ],
-      requestBody: { required: true, content: json(ref('CreateStockIssue')) },
-      responses: {
-        201: { description: 'Stock issue created', content: json(envelope(ref('StockIssue'))) },
-        400: error('Malformed request'),
-        401: error('Unauthorized'),
-        403: error('Forbidden / CSRF rejected'),
-        404: error('Item not found'),
-        409: error('Insufficient stock, item inactive or idempotency key conflict'),
-        422: error('Validation failed'),
-        500: error('Internal server error'),
+    post: writeOp(
+      'Create stock issue (Xuất kho)',
+      'CreateStockIssue',
+      'Stock issue created',
+      'StockIssue',
+      {
+        description: `Roles: ${inventoryPermissions.issueWrite.join(', ')}. Decreases stock and logs movements in an atomic transaction with row locking. Retry the same request with the same Idempotency-Key to retrieve the original issue without deducting stock again.`,
+        created: true,
+        extraParams: [
+          {
+            name: 'Idempotency-Key',
+            in: 'header',
+            required: false,
+            schema: { type: 'string', minLength: 8, maxLength: 128 },
+          },
+        ],
+        notFound: 'Item not found',
+        conflict: 'Insufficient stock, item inactive or idempotency key conflict',
       },
-    },
-    get: {
-      tags: ['Inventory'],
-      summary: 'List stock issues',
-      security,
+    ),
+    get: readOp('List stock issues', 'Stock issues list', 'StockIssue', {
       parameters: [
         pageParam,
         limitParam,
-        { name: 'department', in: 'query', required: false, schema: { type: 'string' } },
-        {
-          name: 'startDate',
-          in: 'query',
-          required: false,
-          schema: { type: 'string', format: 'date' },
-        },
-        {
-          name: 'endDate',
-          in: 'query',
-          required: false,
-          schema: { type: 'string', format: 'date' },
-        },
+        queryParam('department', { type: 'string' }),
+        ...dateRangeParams,
       ],
-      responses: {
-        200: { description: 'Stock issues list', content: json(pageEnvelope(ref('StockIssue'))) },
-        401: error('Unauthorized'),
-        403: error('Forbidden'),
-        500: error('Internal server error'),
-      },
-    },
+      paged: true,
+    }),
   },
   '/inventory/issues/{id}': {
-    get: {
-      tags: ['Inventory'],
-      summary: 'Get stock issue details',
-      security,
+    get: readOp('Get stock issue details', 'Issue details with items', 'StockIssue', {
       parameters: [idParam],
-      responses: {
-        200: {
-          description: 'Issue details with items',
-          content: json(envelope(ref('StockIssue'))),
-        },
-        401: error('Unauthorized'),
-        403: error('Forbidden'),
-        404: error('Issue not found'),
-        500: error('Internal server error'),
-      },
-    },
+      notFound: 'Issue not found',
+    }),
   },
   '/inventory/adjustments': {
-    post: {
-      tags: ['Inventory'],
-      summary: 'Create stock adjustment (Kiểm kê và điều chỉnh tồn kho)',
-      description: `Roles: ${inventoryPermissions.adjustmentWrite.join(', ')}. Records physical inventory count, calculates discrepancy, updates stock and creates movement history.`,
-      security,
-      parameters: [csrf],
-      requestBody: { required: true, content: json(ref('CreateStockAdjustment')) },
-      responses: {
-        201: {
-          description: 'Stock adjustment created',
-          content: json(envelope(ref('StockAdjustment'))),
-        },
-        400: error('Malformed request'),
-        401: error('Unauthorized'),
-        403: error('Forbidden / CSRF rejected'),
-        404: error('Item not found'),
-        409: error('Item inactive or adjustment number duplicate'),
-        422: error('Validation failed'),
-        500: error('Internal server error'),
+    post: writeOp(
+      'Create stock adjustment (Kiểm kê và điều chỉnh tồn kho)',
+      'CreateStockAdjustment',
+      'Stock adjustment created',
+      'StockAdjustment',
+      {
+        description: `Roles: ${inventoryPermissions.adjustmentWrite.join(', ')}. Records physical inventory count, calculates discrepancy, updates stock and creates movement history.`,
+        created: true,
+        notFound: 'Item not found',
+        conflict: 'Item inactive or adjustment number duplicate',
       },
-    },
+    ),
   },
   '/inventory/movements': {
-    get: {
-      tags: ['Inventory'],
-      summary: 'View inventory movements history',
+    get: readOp('View inventory movements history', 'Movements list', 'InventoryMovement', {
       description: `Roles: ${inventoryPermissions.movementRead.join(', ')}. Complete audit trail of stock increases, decreases and inventory count adjustments.`,
-      security,
       parameters: [
         pageParam,
         limitParam,
-        { name: 'itemId', in: 'query', required: false, schema: id },
-        {
-          name: 'type',
-          in: 'query',
-          required: false,
-          schema: { type: 'string', enum: ['RECEIPT', 'ISSUE', 'ADJUSTMENT'] },
-        },
-        {
-          name: 'startDate',
-          in: 'query',
-          required: false,
-          schema: { type: 'string', format: 'date' },
-        },
-        {
-          name: 'endDate',
-          in: 'query',
-          required: false,
-          schema: { type: 'string', format: 'date' },
-        },
+        queryParam('itemId', id),
+        queryParam('type', { type: 'string', enum: ['RECEIPT', 'ISSUE', 'ADJUSTMENT'] }),
+        ...dateRangeParams,
       ],
-      responses: {
-        200: {
-          description: 'Movements list',
-          content: json(pageEnvelope(ref('InventoryMovement'))),
-        },
-        401: error('Unauthorized'),
-        403: error('Forbidden'),
-        500: error('Internal server error'),
-      },
-    },
+      paged: true,
+    }),
   },
 };
 

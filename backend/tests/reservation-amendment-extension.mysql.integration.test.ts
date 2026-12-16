@@ -309,18 +309,23 @@ describe.skipIf(!testUrl)(
         roomId: roomIds[0]!.toString(),
       });
 
-      // Backdate reservation & nights to simulate an overstaying guest whose planned checkout was today
+      // Backdate reservation & nights in-place to preserve FolioItem.roomNightId FK while simulating an overstaying guest
       const rrId = BigInt(booking.rooms[0]!.id);
-      await db.reservationRoomNight.deleteMany({ where: { reservationRoomId: rrId } });
+      const existingNights = await db.reservationRoomNight.findMany({
+        where: { reservationRoomId: rrId },
+        orderBy: { stayDate: 'asc' },
+      });
       await db.reservation.update({
         where: { id: BigInt(booking.id) },
         data: { checkInDate: asDate(twoDaysAgo), checkOutDate: asDate(today) },
       });
-      await db.reservationRoomNight.createMany({
-        data: [
-          { reservationRoomId: rrId, stayDate: asDate(twoDaysAgo), nightlyRate: '1000000.00', activeSlot: 1 },
-          { reservationRoomId: rrId, stayDate: asDate(yesterday), nightlyRate: '1000000.00', activeSlot: 1 },
-        ],
+      await db.reservationRoomNight.update({
+        where: { id: existingNights[0]!.id },
+        data: { stayDate: asDate(twoDaysAgo) },
+      });
+      await db.reservationRoomNight.update({
+        where: { id: existingNights[1]!.id },
+        data: { stayDate: asDate(yesterday) },
       });
       await db.stay.update({
         where: { id: BigInt(stay.stayId) },
@@ -344,20 +349,22 @@ describe.skipIf(!testUrl)(
       expect(extRes.status).toBe(200);
       expect(extRes.body.data.checkOutDate).toBe(tomorrow);
 
-      // Now transfer succeeds
-      const transferred = await stays.transfer(scope, BigInt(stay.stayId), {
-        toRoomId: roomIds[1]!.toString(),
-        reason: 'AC noisy',
-      });
-      expect(transferred.room.id).toBe(roomIds[1]!.toString());
-
-      // Verify maintenance block conflict rejects extension
+      // Schedule a future maintenance block on room 102 while it is still vacant (MVP rule forbids blocking an occupied room)
       await blocks.create(scope, {
         roomId: roomIds[1]!.toString(),
         startDate: tomorrow,
         endDate: addDays(tomorrow, 1),
         reason: 'Scheduled inspection',
       });
+
+      // Now transfer succeeds because the scheduled block starts on tomorrow (outside [today, tomorrow))
+      const transferred = await stays.transfer(scope, BigInt(stay.stayId), {
+        toRoomId: roomIds[1]!.toString(),
+        reason: 'AC noisy',
+      });
+      expect(transferred.room.id).toBe(roomIds[1]!.toString());
+
+      // Verify the maintenance block conflict rejects extending into [tomorrow, tomorrow+1)
       const blocked = await post(
         `/reservations/${booking.id}/extend`,
         { newCheckOutDate: addDays(tomorrow, 1), reason: 'Another night' },

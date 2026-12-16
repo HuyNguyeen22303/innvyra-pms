@@ -1,18 +1,19 @@
 import { employeePermissions } from '../modules/employees/employee.types.js';
 import { ROLE_CODES } from '../shared/types/roles.js';
+import {
+  bearerSecurity as security,
+  csrfHeader as csrf,
+  envelope,
+  error,
+  idPathParam,
+  idSchema,
+  json,
+  queryParam,
+  ref,
+  timestamp,
+} from './openapi-helpers.js';
 
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
-const json = (schema: object, example?: object) => ({
-  'application/json': { schema, ...(example ? { example } : {}) },
-});
-const error = (description: string) => ({ description, content: json(ref('Error')) });
-const id = {
-  type: 'string',
-  pattern: '^[1-9][0-9]{0,19}$',
-  description: 'Unsigned BIGINT decimal string',
-  example: '10',
-};
-const timestamp = { type: 'string', format: 'date-time' };
+const id = idSchema({ description: 'Unsigned BIGINT decimal string', example: '10' });
 
 const employeeFields = {
   id,
@@ -38,16 +39,6 @@ const employeeExample = {
   isActive: true,
   createdAt: '2026-10-16T00:00:00.000Z',
 };
-
-const envelope = (data: object) => ({
-  type: 'object',
-  required: ['success', 'message', 'data'],
-  properties: {
-    success: { type: 'boolean', enum: [true] },
-    message: { type: 'string' },
-    data,
-  },
-});
 
 export const employeeSchemas = {
   CreateEmployee: {
@@ -91,14 +82,7 @@ export const employeeSchemas = {
   },
 };
 
-const security = [{ bearerAuth: [] }];
-const csrf = {
-  name: 'X-CSRF-Protection',
-  in: 'header',
-  required: true,
-  schema: { type: 'string', enum: ['1'], default: '1' },
-};
-const idParam = { name: 'id', in: 'path', required: true, schema: id };
+const idParam = idPathParam(id);
 const readRoles = employeePermissions.read.join(', ');
 const writeRoles = employeePermissions.write.join(', ');
 const readPolicy = `Roles: ${readRoles}. All roles can view employees in their hotel. Data is scoped to the authenticated user's hotel. Cache-Control: no-store.`;
@@ -119,13 +103,8 @@ const writeErrors = {
   ),
 };
 const notFound = error('EMPLOYEE_NOT_FOUND for missing or other-hotel IDs');
-const query = (name: string, schema: object, description: string) => ({
-  name,
-  in: 'query',
-  required: false,
-  schema,
-  description,
-});
+const query = (name: string, schema: object, description: string) =>
+  queryParam(name, schema, { description });
 const response = (data: object, message: string, sample: object) => ({
   description: message,
   content: json(envelope(data), { success: true, message, data: sample }),

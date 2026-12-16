@@ -1,11 +1,21 @@
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
-const id = { type: 'string', pattern: '^[1-9][0-9]{0,19}$' };
+import {
+  csrfHeaderStrict,
+  error,
+  idPathParam,
+  json,
+  jsonBody,
+  nullable,
+  ref,
+  timestamp,
+  unsignedId as id,
+} from './openapi-helpers.js';
+
 const decimal = { type: 'string', pattern: '^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,2})?$' };
 const text = (maxLength: number) => ({ type: 'string', maxLength });
 const plan = {
   code: text(50),
   name: text(100),
-  description: { ...text(10000), nullable: true },
+  description: nullable(text(10000)),
   monthlyPrice: decimal,
   roomLimit: { type: 'integer', minimum: 1, maximum: 100000 },
   staffLimit: { type: 'integer', minimum: 1, maximum: 100000 },
@@ -26,7 +36,7 @@ export const subscriptionSchemas = {
   },
   SubscriptionPlan: {
     type: 'object',
-    properties: { id, ...plan, createdAt: { type: 'string', format: 'date-time' } },
+    properties: { id, ...plan, createdAt: timestamp },
   },
   MonthlyHotelPeriod: {
     type: 'object',
@@ -90,34 +100,16 @@ function operation(
   created = false,
 ) {
   const envelope = { type: 'object', properties: { success: { type: 'boolean' }, data: output } };
-  const error = (description: string) => ({
-    description,
-    content: { 'application/json': { schema: ref('Error') } },
-  });
   return {
     tags: [hotel ? 'Hotel Profile' : 'Platform Hotels'],
     summary,
     security: [{ [hotel ? 'bearerAuth' : 'platformBearerAuth']: [] }],
-    parameters: [
-      ...(hasId ? [{ name: 'id', in: 'path', required: true, schema: id }] : []),
-      ...(input
-        ? [
-            {
-              name: 'X-CSRF-Protection',
-              in: 'header',
-              required: true,
-              schema: { type: 'string', enum: ['1'] },
-            },
-          ]
-        : []),
-    ],
-    ...(input
-      ? { requestBody: { required: true, content: { 'application/json': { schema: input } } } }
-      : {}),
+    parameters: [...(hasId ? [idPathParam(id)] : []), ...(input ? [csrfHeaderStrict] : [])],
+    ...(input ? { requestBody: jsonBody(input) } : {}),
     responses: {
       [created ? 201 : 200]: {
         description: 'Success',
-        content: { 'application/json': { schema: envelope } },
+        content: json(envelope),
       },
       401: error('Invalid or wrong-realm credentials'),
       403: error('Role, password-change or CSRF rejected'),

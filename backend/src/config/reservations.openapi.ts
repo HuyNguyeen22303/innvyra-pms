@@ -1,20 +1,22 @@
 import { BOOKING_SOURCES } from '../modules/reservations/reservation.schema.js';
 import { ReservationStatus } from '../generated/prisma/enums.js';
 import { reservationPermissions } from '../modules/reservations/reservation.types.js';
+import {
+  bearerSecurity,
+  csrfHeader as csrf,
+  envelope,
+  error,
+  idPathParam,
+  idSchema,
+  json,
+  queryParam,
+  ref,
+  timestamp,
+} from './openapi-helpers.js';
 
-const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
-const json = (schema: object, example?: object) => ({
-  'application/json': { schema, ...(example ? { example } : {}) },
-});
-const id = {
-  type: 'string',
-  pattern: '^[1-9][0-9]{0,19}$',
-  example: '12',
-  description: 'Unsigned BIGINT as decimal string',
-};
+const id = idSchema({ example: '12', description: 'Unsigned BIGINT as decimal string' });
 const date = { type: 'string', format: 'date', example: '2026-10-20' };
 const money = { type: 'string', pattern: '^\\d+\\.\\d{2}$', example: '900000.00' };
-const timestamp = { type: 'string', format: 'date-time' };
 const identity = {
   type: 'object',
   required: ['id', 'fullName'],
@@ -280,57 +282,31 @@ export const reservationSchemas = {
     },
   },
 };
-const envelope = (data: object) => ({
-  type: 'object',
-  required: ['success', 'message', 'data'],
-  properties: { success: { type: 'boolean', enum: [true] }, message: { type: 'string' }, data },
-});
 const response = (data: object, example: object) => ({
   description: 'Success',
   content: json(envelope(data), { success: true, message: 'Success', data: example }),
 });
 const errors = {
-  401: {
-    description: 'Missing/invalid JWT, expired or revoked session',
-    content: json(ref('Error')),
-  },
-  403: { description: 'Role, filter or CSRF forbidden', content: json(ref('Error')) },
-  404: {
-    description: 'Scoped hotel, guest, room type or reservation not found',
-    content: json(ref('Error')),
-  },
-  409: {
-    description:
-      'INSUFFICIENT_AVAILABILITY, ROOM_TYPE_INACTIVE, INVALID_ROOM_PRICE, RESERVATION_CONFLICT or RESERVATION_CANNOT_BE_CANCELLED',
-    content: json(ref('Error')),
-  },
-  422: {
-    description:
-      'VALIDATION_ERROR, INVALID_DATE_RANGE, RESERVATION_ROOM_LIMIT, RESERVATION_TOTAL_TOO_LARGE or ROOM_CAPACITY_EXCEEDED',
-    content: json(ref('Error')),
-  },
-  500: { description: 'Sanitized internal error', content: json(ref('Error')) },
-  503: { description: 'Hotel timezone configuration invalid', content: json(ref('Error')) },
+  401: error('Missing/invalid JWT, expired or revoked session'),
+  403: error('Role, filter or CSRF forbidden'),
+  404: error('Scoped hotel, guest, room type or reservation not found'),
+  409: error(
+    'INSUFFICIENT_AVAILABILITY, ROOM_TYPE_INACTIVE, INVALID_ROOM_PRICE, RESERVATION_CONFLICT or RESERVATION_CANNOT_BE_CANCELLED',
+  ),
+  422: error(
+    'VALIDATION_ERROR, INVALID_DATE_RANGE, RESERVATION_ROOM_LIMIT, RESERVATION_TOTAL_TOO_LARGE or ROOM_CAPACITY_EXCEEDED',
+  ),
+  500: error('Sanitized internal error'),
+  503: error('Hotel timezone configuration invalid'),
 };
-const query = (name: string, schema: object, description: string, required = false) => ({
-  name,
-  in: 'query',
-  required,
-  schema,
-  description,
-});
-const idParam = { name: 'id', in: 'path', required: true, schema: id };
-const csrf = {
-  name: 'X-CSRF-Protection',
-  in: 'header',
-  required: true,
-  schema: { type: 'string', enum: ['1'], default: '1' },
-};
+const query = (name: string, schema: object, description: string, required = false) =>
+  queryParam(name, schema, { required, description });
+const idParam = idPathParam(id);
 const operation = (summary: string, roles: readonly string[], description: string) => ({
   tags: ['Reservations'],
   summary,
   description: `Roles: ${roles.join(', ')}. ${description}`,
-  security: [{ bearerAuth: [] }],
+  security: bearerSecurity,
   'x-required-roles': roles,
 });
 const read = reservationPermissions.read;
