@@ -3,7 +3,6 @@ import { Form, Input, Button, Alert } from "antd";
 import {
   UserOutlined,
   LockOutlined,
-  KeyOutlined,
   ArrowRightOutlined,
   CalendarOutlined,
   HomeOutlined,
@@ -15,34 +14,6 @@ import type { LoginCredentials } from "../../types/auth.types.ts";
 import { BrandLogo } from "../../components/BrandLogo.tsx";
 import { LoginIllustration } from "./LoginIllustration.tsx";
 import "./LoginPage.css";
-
-const demoAccounts = [
-  {
-    label: "Lễ tân",
-    username: "lotus_letan_hoangnam",
-    role: "RECEPTIONIST",
-    color: "blue",
-  },
-  { label: "Quản lý", username: "lotus_quanly_ngoclinh", role: "MANAGER", color: "green" },
-  {
-    label: "Kế toán",
-    username: "lotus_ketoan_giahuy",
-    role: "ACCOUNTANT",
-    color: "gold",
-  },
-  {
-    label: "Buồng phòng",
-    username: "lotus_buongphong_thanhha",
-    role: "HOUSEKEEPING",
-    color: "cyan",
-  },
-  {
-    label: "Kỹ thuật",
-    username: "lotus_kythuat_quocbao",
-    role: "TECHNICIAN",
-    color: "purple",
-  },
-];
 
 export const LoginPage: React.FC = () => {
   const [form] = Form.useForm();
@@ -64,15 +35,6 @@ export const LoginPage: React.FC = () => {
     } catch {
       setCustomError(useAuthStore.getState().error || 'Đăng nhập không thành công.');
     }
-  };
-
-  const fillDemoAccount = (username: string) => {
-    form.setFieldsValue({
-      username,
-      password: "Innvyra@Demo2026!",
-    });
-    clearError();
-    setCustomError(null);
   };
 
   return (
@@ -170,25 +132,6 @@ export const LoginPage: React.FC = () => {
             </Form.Item>
           </Form>
 
-          {import.meta.env.DEV && <section className="login-demo" aria-label="Tài khoản thử nghiệm">
-            <div className="login-demo-heading">
-              <KeyOutlined /> Chọn nhanh tài khoản thử nghiệm
-            </div>
-            <div className="login-demo-buttons">
-              {demoAccounts.map((acc) => (
-                <Button
-                  key={acc.username}
-                  htmlType="button"
-                  className="login-demo-button"
-                  aria-label={`Điền tài khoản ${acc.label}`}
-                  onClick={() => fillDemoAccount(acc.username)}
-                >
-                  <span>{acc.label}</span>
-                  <span>{acc.username}</span>
-                </Button>
-              ))}
-            </div>
-          </section>}
           <p style={{ marginTop: 20, textAlign: 'center' }}><Link to="/platform/login">Đăng nhập quản trị Innvyra →</Link></p>
         </div>
         <p className="login-footnote">
