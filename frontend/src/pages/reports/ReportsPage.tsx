@@ -1,7 +1,6 @@
 import { ResponsiveRangePicker as RangePicker } from '../../components/responsive/ResponsiveRangePicker.tsx';
 import { ResponsiveTabs as Tabs } from '../../components/responsive/ResponsiveTabs.tsx';
-import { ProcurementTab } from './components/ProcurementTab.tsx';
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { lazy, Suspense, useEffect, useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Row,
@@ -30,25 +29,39 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { useAuthStore } from '../../store/authStore.ts';
 import { useHotelClock } from '../../hooks/useHotelClock.ts';
 import { isReportRangeError, reportConfigKey, reportExportError, reportRangeErrorMessage, reportsApi } from '../../api/reports.api.ts';
-import { RevenueTab } from './components/RevenueTab.tsx';
-import { PaymentsTab } from './components/PaymentsTab.tsx';
-import { OccupancyTab } from './components/OccupancyTab.tsx';
-import { ReservationsTab } from './components/ReservationsTab.tsx';
-import { OperationsTab } from './components/OperationsTab.tsx';
-import { OutstandingTab } from './components/OutstandingTab.tsx';
 
 const { Title, Text } = Typography;
 
+// Lazy-load each report tab so heavy chart bundles (Recharts) and unused tabs
+// are only fetched when the user activates them. Memoizing the lazy wrappers
+// keeps a filter change in one tab from re-rendering already-mounted tabs.
+const MemoRevenueTab = React.memo(
+  lazy(() => import('./components/RevenueTab.tsx').then((m) => ({ default: m.RevenueTab }))),
+);
+const MemoPaymentsTab = React.memo(
+  lazy(() => import('./components/PaymentsTab.tsx').then((m) => ({ default: m.PaymentsTab }))),
+);
+const MemoProcurementTab = React.memo(
+  lazy(() => import('./components/ProcurementTab.tsx').then((m) => ({ default: m.ProcurementTab }))),
+);
+const MemoOccupancyTab = React.memo(
+  lazy(() => import('./components/OccupancyTab.tsx').then((m) => ({ default: m.OccupancyTab }))),
+);
+const MemoReservationsTab = React.memo(
+  lazy(() => import('./components/ReservationsTab.tsx').then((m) => ({ default: m.ReservationsTab }))),
+);
+const MemoOperationsTab = React.memo(
+  lazy(() => import('./components/OperationsTab.tsx').then((m) => ({ default: m.OperationsTab }))),
+);
+const MemoOutstandingTab = React.memo(
+  lazy(() => import('./components/OutstandingTab.tsx').then((m) => ({ default: m.OutstandingTab }))),
+);
 
-// Report tabs stay mounted once visited. Memoizing them keeps a change that
-// only affects one tab (for example the room-type filter) from re-rendering
-// every other report chart.
-const MemoRevenueTab = React.memo(RevenueTab);
-const MemoPaymentsTab = React.memo(PaymentsTab);
-const MemoOccupancyTab = React.memo(OccupancyTab);
-const MemoReservationsTab = React.memo(ReservationsTab);
-const MemoOperationsTab = React.memo(OperationsTab);
-const MemoOutstandingTab = React.memo(OutstandingTab);
+const TabLoadingFallback: React.FC = () => (
+  <div style={{ padding: '48px 0', textAlign: 'center' }}>
+    <Spin />
+  </div>
+);
 
 export const ReportsPage: React.FC = () => {
   const clock = useHotelClock();
@@ -193,7 +206,9 @@ const Reports: React.FC<{ hotelDate: string; maxDays: number }> = ({ hotelDate, 
         ),
         children: (
           <div style={{ paddingTop: 8 }}>
-            <MemoRevenueTab startDateStr={startDateStr} endDateStr={endDateStr} groupBy={groupBy} />
+            <Suspense fallback={<TabLoadingFallback />}>
+              <MemoRevenueTab startDateStr={startDateStr} endDateStr={endDateStr} groupBy={groupBy} />
+            </Suspense>
           </div>
         ),
       });
@@ -207,13 +222,15 @@ const Reports: React.FC<{ hotelDate: string; maxDays: number }> = ({ hotelDate, 
         ),
         children: (
           <div style={{ paddingTop: 8 }}>
-            <MemoPaymentsTab
-              startDateStr={startDateStr}
-              endDateStr={endDateStr}
-              groupBy={groupBy}
-              paymentMethod={paymentMethod}
-              onPaymentMethodChange={setPaymentMethod}
-            />
+            <Suspense fallback={<TabLoadingFallback />}>
+              <MemoPaymentsTab
+                startDateStr={startDateStr}
+                endDateStr={endDateStr}
+                groupBy={groupBy}
+                paymentMethod={paymentMethod}
+                onPaymentMethodChange={setPaymentMethod}
+              />
+            </Suspense>
           </div>
         ),
       });
@@ -223,12 +240,16 @@ const Reports: React.FC<{ hotelDate: string; maxDays: number }> = ({ hotelDate, 
       items.push({
         key: 'procurement',
         label: <Space><FileTextOutlined /><span>Mua vật tư & Công nợ NCC</span></Space>,
-        children: <ProcurementTab
-          key={`${startDateStr}:${endDateStr}`}
-          startDateStr={startDateStr}
-          endDateStr={endDateStr}
-          groupBy={groupBy}
-        />,
+        children: (
+          <Suspense fallback={<TabLoadingFallback />}>
+            <MemoProcurementTab
+              key={`${startDateStr}:${endDateStr}`}
+              startDateStr={startDateStr}
+              endDateStr={endDateStr}
+              groupBy={groupBy}
+            />
+          </Suspense>
+        ),
       });
     }
     if (canViewFrontDeskReports) {
@@ -242,17 +263,19 @@ const Reports: React.FC<{ hotelDate: string; maxDays: number }> = ({ hotelDate, 
         ),
         children: (
           <div style={{ paddingTop: 8 }}>
-            <MemoOccupancyTab
-              startDateStr={startDateStr}
-              endDateStr={endDateStr}
-              groupBy={groupBy}
-              userRole={userRole}
-              selectedRoomTypeId={selectedRoomTypeId}
-              onSelectedRoomTypeIdChange={setSelectedRoomTypeId}
-              dateRange={dateRange}
-              hotelDate={hotelDate}
-              onDateRangeChange={setDateRange}
-            />
+            <Suspense fallback={<TabLoadingFallback />}>
+              <MemoOccupancyTab
+                startDateStr={startDateStr}
+                endDateStr={endDateStr}
+                groupBy={groupBy}
+                userRole={userRole}
+                selectedRoomTypeId={selectedRoomTypeId}
+                onSelectedRoomTypeIdChange={setSelectedRoomTypeId}
+                dateRange={dateRange}
+                hotelDate={hotelDate}
+                onDateRangeChange={setDateRange}
+              />
+            </Suspense>
           </div>
         ),
       });
@@ -266,7 +289,9 @@ const Reports: React.FC<{ hotelDate: string; maxDays: number }> = ({ hotelDate, 
         ),
         children: (
           <div style={{ paddingTop: 8 }}>
-            <MemoReservationsTab startDateStr={startDateStr} endDateStr={endDateStr} groupBy={groupBy} />
+            <Suspense fallback={<TabLoadingFallback />}>
+              <MemoReservationsTab startDateStr={startDateStr} endDateStr={endDateStr} groupBy={groupBy} />
+            </Suspense>
           </div>
         ),
       });
@@ -282,7 +307,9 @@ const Reports: React.FC<{ hotelDate: string; maxDays: number }> = ({ hotelDate, 
       ),
       children: (
         <div style={{ paddingTop: 8 }}>
-          <MemoOperationsTab startDateStr={startDateStr} endDateStr={endDateStr} />
+          <Suspense fallback={<TabLoadingFallback />}>
+            <MemoOperationsTab startDateStr={startDateStr} endDateStr={endDateStr} />
+          </Suspense>
         </div>
       ),
     });
@@ -298,7 +325,9 @@ const Reports: React.FC<{ hotelDate: string; maxDays: number }> = ({ hotelDate, 
         ),
         children: (
           <div style={{ paddingTop: 8 }}>
-            <MemoOutstandingTab startDateStr={startDateStr} endDateStr={endDateStr} />
+            <Suspense fallback={<TabLoadingFallback />}>
+              <MemoOutstandingTab startDateStr={startDateStr} endDateStr={endDateStr} />
+            </Suspense>
           </div>
         ),
       });

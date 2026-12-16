@@ -40,14 +40,9 @@ import {
   prepareAmendmentAttempt,
   type MutationAttempt,
 } from '../../utils/reservationAmendments.ts';
+import { formatVndCurrency as formatCurrency } from '../../utils/currency.ts';
 
 const { Text } = Typography;
-
-const VND_FORMATTER = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
-const formatCurrency = (amount: string | number): string => {
-  const num = typeof amount === 'string' ? parseFloat(amount) : amount;
-  return Number.isNaN(num) ? '0 ₫' : VND_FORMATTER.format(num);
-};
 
 const SOURCE_OPTIONS: Array<{ label: string; value: BookingSource }> = [
   { label: 'Trực tiếp', value: 'DIRECT' },

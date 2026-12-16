@@ -43,99 +43,11 @@ import type {
   ServiceOrderStatus,
 } from '../../../types/billing.types.ts';
 import { useStaffDirectory } from '../../../utils/staffDirectory.ts';
+import { formatVndCurrency as formatVND } from '../../../utils/currency.ts';
+import { getApiErrorMessage } from '../../../utils/apiError.ts';
+import { ReasonConfirmModal } from '../../../components/modals/ReasonConfirmModal.tsx';
 
 const { Text } = Typography;
-
-const getApiErrorMessage = (err: any, fallback: string): string => {
-  const errData = err.response?.data;
-  const details = errData?.error?.details || errData?.details;
-  if (Array.isArray(details) && details.length > 0) {
-    return details.map((d: any) => `${d.path ? d.path + ': ' : ''}${d.message}`).join('; ');
-  }
-  return errData?.error?.message || errData?.message || fallback;
-};
-
-// ---------------------------------------------------------
-// ISOLATED MODAL: Cancel Order Modal
-// ---------------------------------------------------------
-interface CancelOrderModalProps {
-  open: boolean;
-  order: ServiceOrderItem | null;
-  confirmLoading: boolean;
-  onCancel: () => void;
-  onConfirm: (reason: string) => void;
-}
-
-const CancelOrderModal: React.FC<CancelOrderModalProps> = React.memo(({
-  open,
-  order,
-  confirmLoading,
-  onCancel,
-  onConfirm,
-}) => {
-  const { message: appMessage } = AntdApp.useApp();
-  const [reason, setReason] = useState<string>('');
-  const [prevOpen, setPrevOpen] = useState(open);
-
-  if (open && !prevOpen) {
-    setPrevOpen(true);
-    setReason('');
-  } else if (!open && prevOpen) {
-    setPrevOpen(false);
-  }
-
-  const handleOk = () => {
-    if (!reason.trim()) {
-      appMessage.error('Vui lòng nhập lý do hủy yêu cầu dịch vụ!');
-      return;
-    }
-    onConfirm(reason.trim());
-  };
-
-  return (
-    <Modal
-      title={
-        <Space>
-          <CloseOutlined style={{ color: '#ff4d4f' }} />
-          <span>Hủy Yêu cầu Dịch vụ #{order?.id}</span>
-        </Space>
-      }
-      open={open}
-      onCancel={onCancel}
-      onOk={handleOk}
-      okText="Xác nhận Hủy"
-      cancelText="Quay lại"
-      okButtonProps={{ danger: true }}
-      confirmLoading={confirmLoading}
-    >
-      <Space orientation="vertical" style={{ width: '100%' }} size={12}>
-        <Text>
-          Bạn có chắc chắn muốn hủy yêu cầu dịch vụ này? Hành động này không thể hoàn tác.
-        </Text>
-        <div>
-          <Text strong style={{ display: 'block', marginBottom: 4 }}>
-            Lý do hủy yêu cầu: <span style={{ color: '#ff4d4f' }}>*</span>
-          </Text>
-          <Input.TextArea
-            rows={3}
-            placeholder="VD: Khách báo hủy order, hết nguyên liệu pha chế, đổi món khác..."
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            maxLength={2000}
-            showCount
-          />
-        </div>
-      </Space>
-    </Modal>
-  );
-});
-CancelOrderModal.displayName = 'CancelOrderModal';
-
-const formatVND = (amount: string | number | null | undefined): string => {
-  if (!amount) return '0 ₫';
-  const num = typeof amount === 'string' ? parseFloat(amount) : amount;
-  return isNaN(num) ? '0 ₫' : num.toLocaleString('vi-VN') + ' ₫';
-};
 
 const renderStatusTag = (status: ServiceOrderStatus) => {
   switch (status) {
@@ -691,10 +603,26 @@ export const ServiceOrdersTab: React.FC = () => {
       </Modal>
 
       {/* CANCEL SERVICE ORDER MODAL */}
-      <CancelOrderModal
+      <ReasonConfirmModal
         open={isCancelModalOpen}
-        order={selectedOrderForCancel}
+        title={
+          <Space>
+            <CloseOutlined style={{ color: '#ff4d4f' }} />
+            <span>Hủy Yêu cầu Dịch vụ #{selectedOrderForCancel?.id}</span>
+          </Space>
+        }
+        okText="Xác nhận Hủy"
+        cancelText="Quay lại"
+        okButtonProps={{ danger: true }}
         confirmLoading={cancelMutation.isPending}
+        extraContent={
+          <Text>
+            Bạn có chắc chắn muốn hủy yêu cầu dịch vụ này? Hành động này không thể hoàn tác.
+          </Text>
+        }
+        fieldLabel="Lý do hủy yêu cầu:"
+        placeholder="VD: Khách báo hủy order, hết nguyên liệu pha chế, đổi món khác..."
+        requiredMessage="Vui lòng nhập lý do hủy yêu cầu dịch vụ!"
         onCancel={() => {
           setIsCancelModalOpen(false);
           setSelectedOrderForCancel(null);

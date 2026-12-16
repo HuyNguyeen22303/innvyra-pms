@@ -59,18 +59,11 @@ import { TerminalSettlementModal } from './TerminalSettlementModal.tsx';
 import { PaymentQrModal } from '../../../components/payments/PaymentQrModal.tsx';
 import { ResponsiveTable as Table } from '../../../components/responsive/ResponsiveTable.tsx';
 import { formatFolioMoney, refundableAmount, validFinalCharge } from '../../../utils/folioSettlement.ts';
+import { formatVndCurrency as formatVND } from '../../../utils/currency.ts';
+import { getApiErrorMessage } from '../../../utils/apiError.ts';
 
 const { Text } = Typography;
 type FolioListStatus = FolioSummary | { status: 'UNKNOWN' | 'LOADING' | 'NOT_OPENED' };
-
-const getApiErrorMessage = (err: any, fallback: string): string => {
-  const errData = err.response?.data;
-  const details = errData?.error?.details || errData?.details;
-  if (Array.isArray(details) && details.length > 0) {
-    return details.map((d: any) => `${d.path ? d.path + ': ' : ''}${d.message}`).join('; ');
-  }
-  return errData?.error?.message || errData?.message || fallback;
-};
 
 /**
  * Reservation codes are generated as `INN-<hex>` or seeded as `RES-...`.
@@ -446,13 +439,6 @@ export const FolioTab: React.FC = () => {
       );
     },
   });
-
-  const formatVND = (amount: string | number | null | undefined): string => {
-    if (!amount) return '0 ₫';
-    if (typeof amount === 'string' && /^-?\d+(?:\.\d{1,2})?$/.test(amount)) return formatFolioMoney(amount);
-    const num = typeof amount === 'string' ? parseFloat(amount) : amount;
-    return isNaN(num) ? '0 ₫' : num.toLocaleString('vi-VN') + ' ₫';
-  };
 
   // ----------------------------------------------------
   // TABLE COLUMNS

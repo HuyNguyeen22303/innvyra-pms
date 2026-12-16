@@ -50,6 +50,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { DebouncedSearchInput } from '../../components/DebouncedSearchInput.tsx';
 import { PaymentQrModal } from '../../components/payments/PaymentQrModal.tsx';
 import { ResponsiveFilters } from '../../components/responsive/ResponsiveFilters.tsx';
+import { formatVndCurrency as formatCurrency } from '../../utils/currency.ts';
 
 interface BookingNotesInputProps {
   initialValue?: string;
@@ -311,16 +312,6 @@ const ReservationsTable: React.FC<ReservationsTableProps> = React.memo(
     );
   }
 );
-
-// Helper: Format Currency to VND
-// The formatter is created once: building an Intl.NumberFormat per table cell
-// is expensive when a full page of reservations is rendered.
-const VND_FORMATTER = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
-const formatCurrency = (amount: string | number): string => {
-  const num = typeof amount === 'string' ? parseFloat(amount) : amount;
-  if (isNaN(num)) return '0 ₫';
-  return VND_FORMATTER.format(num);
-};
 
 // Helper: Format Day of Week in Vietnamese
 const formatDayOfWeek = (dateStr: string): string => {

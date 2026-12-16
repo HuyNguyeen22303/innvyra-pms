@@ -34,6 +34,7 @@ import { billingApi } from '../../../api/billing.api.ts';
 import { useAuthStore } from '../../../store/authStore.ts';
 import { DebouncedSearchInput } from '../../../components/DebouncedSearchInput.tsx';
 import { useIdlePreload } from '../../../hooks/useIdlePreload.ts';
+import { formatVndCurrency as formatVND } from '../../../utils/currency.ts';
 import type {
   ServiceItem,
   CreateServiceDto,
@@ -41,12 +42,6 @@ import type {
 } from '../../../types/billing.types.ts';
 
 const { Text } = Typography;
-
-const formatVND = (amount: string | number | null | undefined): string => {
-  if (!amount) return '0 ₫';
-  const num = typeof amount === 'string' ? parseFloat(amount) : amount;
-  return isNaN(num) ? '0 ₫' : num.toLocaleString('vi-VN') + ' ₫';
-};
 
 interface ServiceCatalogTableProps {
   columns: ColumnsType<ServiceItem>;
