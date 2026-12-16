@@ -110,6 +110,10 @@ export class PrismaBillingRepository {
   service(hotelId: bigint, id: bigint) {
     return this.db.service.findFirst({ where: { hotelId, id } });
   }
+  servicesByIds(hotelId: bigint, ids: bigint[]) {
+    if (!ids.length) return Promise.resolve([]);
+    return this.db.service.findMany({ where: { hotelId, id: { in: ids } } });
+  }
   serviceCode(hotelId: bigint, code: string, exclude?: bigint) {
     return this.db.service.findFirst({
       where: { hotelId, code, ...(exclude ? { id: { not: exclude } } : {}) },
