@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { MaintenanceBlockItem } from '../src/types/operations.types.ts';
+import type { RoomItem } from '../src/types/rooms.types.ts';
+import type { StaySummaryItem } from '../src/types/stays.types.ts';
+import {
+  filterMatrixRooms,
+  getRoomMatrixCellStatus,
+  groupBlocksByRoom,
+  type RoomStayEntry,
+} from '../src/utils/roomMatrix.ts';
+
+function makeRoom(overrides: Partial<RoomItem> = {}): RoomItem {
+  return {
+    id: '101',
+    roomNumber: '101',
+    floorNumber: 1,
+    roomTypeId: 'rt-1',
+    physicalStatus: 'ACTIVE',
+    housekeepingStatus: 'READY',
+    occupancyStatus: 'VACANT',
+    isActive: true,
+    ...overrides,
+  };
+}
+
+function makeBlock(
+  overrides: Partial<MaintenanceBlockItem> = {},
+): MaintenanceBlockItem {
+  return {
+    id: 'blk-1',
+    roomId: '101',
+    status: 'SCHEDULED',
+    startDate: '2026-06-12',
+    endDate: '2026-06-14',
+    reason: 'Thay điều hòa',
+    createdAt: '2026-06-10T00:00:00Z',
+    ...overrides,
+  };
+}
+
+function makeStay(overrides: Partial<StaySummaryItem> = {}): StaySummaryItem {
+  return {
+    stayId: 'stay-1',
+    reservationId: 'res-1',
+    confirmationCode: 'RES001',
+    status: 'CHECKED_IN',
+    actualCheckinAt: '2026-06-10T07:00:00Z',
+    room: { id: '101', roomNumber: '101', floorNumber: 1 },
+    roomType: { id: 'rt-1', code: 'DLX', name: 'Deluxe' },
+    bookerGuest: { id: 'g-1', fullName: 'Nguyễn Văn A' },
+    ...overrides,
+  };
+}
+
+test('maintenance block takes priority over stay and follows date range rules', () => {
+  const room = makeRoom();
+  const scheduled = makeBlock({
+    startDate: '2026-06-12',
+    endDate: '2026-06-14',
+    status: 'SCHEDULED',
+  });
+  const roomBlocks = groupBlocksByRoom([scheduled]);
+  const roomStays = new Map<string, RoomStayEntry>([
+    ['101', { stay: makeStay(), date: '2026-06-10' }],
+  ]);
+
+  const onStart = getRoomMatrixCellStatus({
+    room,
+    dateStr: '2026-06-12',
+    today: '2026-06-10',
+    roomBlocks,
+    roomStays,
+  });
+  assert.equal(onStart.type, 'BLOCK');
+  assert.equal(onStart.block?.id, 'blk-1');
+
+  // endDate is exclusive for future SCHEDULED blocks -> falls back to active stay
+  const onEnd = getRoomMatrixCellStatus({
+    room,
+    dateStr: '2026-06-14',
+    today: '2026-06-10',
+    roomBlocks,
+    roomStays,
+  });
+  assert.equal(onEnd.type, 'STAY');
+  assert.equal(onEnd.code, 'RES001');
+
+  // ACTIVE block continues past endDate until released
+  const activeBlocks = groupBlocksByRoom([
+    makeBlock({ status: 'ACTIVE', startDate: '2026-06-10', endDate: '2026-06-11' }),
+  ]);
+  const pastEndActive = getRoomMatrixCellStatus({
+    room,
+    dateStr: '2026-06-15',
+    today: '2026-06-10',
+    roomBlocks: activeBlocks,
+    roomStays,
+  });
+  assert.equal(pastEndActive.type, 'BLOCK');
+});
+
+test('stay only applies on or after checkin date and today falls back to room snapshot', () => {
+  const room = makeRoom({ housekeepingStatus: 'DIRTY' });
+  const roomBlocks = new Map<string, MaintenanceBlockItem[]>();
+  const roomStays = new Map<string, RoomStayEntry>([
+    ['101', { stay: makeStay(), date: '2026-06-11' }],
+  ]);
+
+  const beforeStayToday = getRoomMatrixCellStatus({
+    room,
+    dateStr: '2026-06-10',
+    today: '2026-06-10',
+    roomBlocks,
+    roomStays,
+  });
+  assert.equal(beforeStayToday.type, 'ROOM_SNAPSHOT');
+  assert.equal(beforeStayToday.label, 'Chờ dọn');
+
+  const futureVacant = getRoomMatrixCellStatus({
+    room: makeRoom({ id: '102' }),
+    dateStr: '2026-06-12',
+    today: '2026-06-10',
+    roomBlocks,
+    roomStays,
+  });
+  assert.equal(futureVacant.type, 'VACANT');
+
+  const maintenanceToday = getRoomMatrixCellStatus({
+    room: makeRoom({ id: '103', physicalStatus: 'MAINTENANCE' }),
+    dateStr: '2026-06-10',
+    today: '2026-06-10',
+    roomBlocks,
+    roomStays,
+  });
+  assert.equal(maintenanceToday.type, 'ROOM_SNAPSHOT');
+  assert.equal(maintenanceToday.label, 'Phòng bảo trì');
+});
+
+test('filterMatrixRooms filters by floor, roomType, and operational status', () => {
+  const rooms = [
+    makeRoom({ id: '1', floorNumber: 1, roomTypeId: 'rt-1', housekeepingStatus: 'READY' }),
+    makeRoom({ id: '2', floorNumber: 2, roomTypeId: 'rt-2', housekeepingStatus: 'DIRTY' }),
+    makeRoom({
+      id: '3',
+      floorNumber: 2,
+      roomTypeId: 'rt-1',
+      housekeepingStatus: 'READY',
+      physicalStatus: 'MAINTENANCE',
+    }),
+  ];
+
+  assert.deepEqual(
+    filterMatrixRooms(rooms, {
+      floorFilter: 2,
+      roomTypeFilter: 'ALL',
+      statusFilter: 'ALL',
+    }).map((r) => r.id),
+    ['2', '3'],
+  );
+
+  assert.deepEqual(
+    filterMatrixRooms(rooms, {
+      floorFilter: 'ALL',
+      roomTypeFilter: 'rt-1',
+      statusFilter: 'MAINTENANCE',
+    }).map((r) => r.id),
+    ['3'],
+  );
+
+  assert.deepEqual(
+    filterMatrixRooms(rooms, {
+      floorFilter: 'ALL',
+      roomTypeFilter: 'ALL',
+      statusFilter: 'DIRTY',
+    }).map((r) => r.id),
+    ['2'],
+  );
+});
