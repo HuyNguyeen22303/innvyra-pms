@@ -7,6 +7,7 @@ import {
 } from '../src/modules/stays/stay.schema.js';
 import { localDateRange, validateArrival } from '../src/modules/stays/stay.dates.js';
 import { asDate } from '../src/modules/reservations/reservation.dates.js';
+import { staySummary } from '../src/modules/stays/stay.mapper.js';
 
 describe('Stay input and hotel-local date policy', () => {
   it.each(['0', '-1', '1.1', '01', '18446744073709551616', 'abc'])(
@@ -79,5 +80,51 @@ describe('Stay input and hotel-local date policy', () => {
     expect(() => localDateRange('2026-10-20', 'Invalid/Zone')).toThrowError(
       expect.objectContaining({ code: 'HOTEL_TIMEZONE_INVALID' }),
     );
+  });
+  it('exposes booked checkInDate and checkOutDate as YYYY-MM-DD in staySummary', () => {
+    const record: Parameters<typeof staySummary>[0] = {
+      id: 1n,
+      hotelId: 1n,
+      roomTypeId: 2n,
+      reservationRoomId: 10n,
+      currentRoomId: 101n,
+      status: 'CHECKED_IN',
+      actualCheckinAt: new Date('2026-12-19T07:00:00.000Z'),
+      actualCheckoutAt: null,
+      checkinStaffId: 3n,
+      checkoutStaffId: null,
+      checkinNotes: null,
+      checkoutNotes: null,
+      createdAt: new Date('2026-12-19T07:00:00.000Z'),
+      updatedAt: new Date('2026-12-19T07:00:00.000Z'),
+      currentRoom: {
+        id: 101n,
+        roomNumber: '101',
+        housekeepingStatus: 'READY',
+        roomType: { id: 2n, code: 'STD', name: 'Standard Double' },
+      },
+      reservationRoom: {
+        reservationId: 20n,
+        reservation: {
+          id: 20n,
+          confirmationCode: 'INN-TEST01',
+          checkInDate: asDate('2026-12-19'),
+          checkOutDate: asDate('2026-12-20'),
+          status: 'CHECKED_IN',
+          bookerGuest: { id: 5n, fullName: 'Võ Văn Viết' },
+        },
+      },
+    };
+    expect(staySummary(record, 'RECEPTIONIST')).toMatchObject({
+      checkInDate: '2026-12-19',
+      checkOutDate: '2026-12-20',
+      bookerGuest: { id: '5', fullName: 'Võ Văn Viết' },
+    });
+    const accountant = staySummary(record, 'ACCOUNTANT');
+    expect(accountant).toMatchObject({
+      checkInDate: '2026-12-19',
+      checkOutDate: '2026-12-20',
+    });
+    expect(accountant).not.toHaveProperty('bookerGuest');
   });
 });

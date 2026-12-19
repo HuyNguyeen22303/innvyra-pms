@@ -6,6 +6,7 @@ import type { RoomItem, RoomTypeItem } from '../../../types/rooms.types.ts';
 import type { StaySummaryItem } from '../../../types/stays.types.ts';
 import {
   getRoomMatrixCellStatus,
+  type MatrixStayPhase,
   type RoomStayEntry,
 } from '../../../utils/roomMatrix.ts';
 
@@ -15,6 +16,7 @@ export interface SelectedMatrixCell {
   room: RoomItem;
   date: Dayjs;
   stay?: StaySummaryItem;
+  stayPhase?: MatrixStayPhase;
   block?: MaintenanceBlockItem;
 }
 
@@ -226,6 +228,7 @@ export const RoomMatrixGrid: React.FC<RoomMatrixGridProps> = React.memo(
                               room,
                               date: colDate,
                               stay: cell.stay,
+                              stayPhase: cell.stayPhase,
                               block: cell.block,
                             })
                           }
@@ -271,6 +274,18 @@ export const RoomMatrixGrid: React.FC<RoomMatrixGridProps> = React.memo(
                                 }}
                               >
                                 #{cell.code}
+                              </div>
+                            )}
+                            {cell.note && (
+                              <div
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: 600,
+                                  color: cell.color,
+                                  marginTop: 2,
+                                }}
+                              >
+                                {cell.note}
                               </div>
                             )}
                           </div>

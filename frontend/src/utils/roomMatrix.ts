@@ -2,15 +2,20 @@ import type { MaintenanceBlockItem } from '../types/operations.types.ts';
 import type { RoomItem } from '../types/rooms.types.ts';
 import type { StaySummaryItem } from '../types/stays.types.ts';
 
+export type MatrixStayPhase = 'IN_HOUSE' | 'DUE_OUT' | 'OVERDUE';
+
 export interface RoomStayEntry {
   stay: StaySummaryItem;
   date: string;
+  checkOutDate?: string;
 }
 
 export interface MatrixCellStatus {
   type: 'BLOCK' | 'STAY' | 'ROOM_SNAPSHOT' | 'VACANT';
   label: string;
   code?: string;
+  note?: string;
+  stayPhase?: MatrixStayPhase;
   color: string;
   bgColor: string;
   borderColor: string;
@@ -98,20 +103,52 @@ export function getRoomMatrixCellStatus(params: {
     };
   }
 
-  // 2. Check Active In-House Stay (for dates >= checkin date)
+  // 2. Check Active In-House Stay using [checkin date, checkOutDate)
   const active = roomStays.get(room.id);
-  const stay = active && dateStr >= active.date ? active.stay : undefined;
+  if (active && dateStr >= active.date) {
+    const label = active.stay.bookerGuest?.fullName || 'Đang lưu trú';
+    const code = active.stay.confirmationCode;
 
-  if (stay) {
-    return {
-      type: 'STAY',
-      label: stay.bookerGuest?.fullName || 'Đang lưu trú',
-      code: stay.confirmationCode,
-      color: '#1b4d3e',
-      bgColor: '#e6f7ef',
-      borderColor: '#95de64',
-      stay,
-    };
+    if (!active.checkOutDate || dateStr < active.checkOutDate) {
+      return {
+        type: 'STAY',
+        stayPhase: 'IN_HOUSE',
+        label,
+        code,
+        color: '#1b4d3e',
+        bgColor: '#e6f7ef',
+        borderColor: '#95de64',
+        stay: active.stay,
+      };
+    }
+
+    if (today === active.checkOutDate && dateStr === today) {
+      return {
+        type: 'STAY',
+        stayPhase: 'DUE_OUT',
+        label,
+        code,
+        note: 'Chờ check-out',
+        color: '#ad6800',
+        bgColor: '#fffbe6',
+        borderColor: '#ffe58f',
+        stay: active.stay,
+      };
+    }
+
+    if (today > active.checkOutDate && dateStr <= today) {
+      return {
+        type: 'STAY',
+        stayPhase: 'OVERDUE',
+        label,
+        code,
+        note: 'Quá hạn trả phòng',
+        color: '#d4380d',
+        bgColor: '#fff2e8',
+        borderColor: '#ffbb96',
+        stay: active.stay,
+      };
+    }
   }
 
   // 3. For Today: show room's current housekeeping / physical snapshot
