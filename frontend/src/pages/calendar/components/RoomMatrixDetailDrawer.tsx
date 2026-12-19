@@ -2,6 +2,7 @@ import React from 'react';
 import { Alert, Button, Descriptions, Drawer, Space, Tag, Typography } from 'antd';
 import {
   CheckCircleOutlined,
+  ClockCircleOutlined,
   HomeOutlined,
   ToolOutlined,
 } from '@ant-design/icons';
@@ -11,6 +12,10 @@ import { formatHotelDate } from '../../../utils/hotelDate.ts';
 import type { SelectedMatrixCell } from './RoomMatrixGrid.tsx';
 
 const { Title } = Typography;
+
+function formatDateOnly(dateStr: string): string {
+  return dateStr.split('-').reverse().join('/');
+}
 
 export interface RoomMatrixDetailDrawerProps {
   selectedCell: SelectedMatrixCell | null;
@@ -78,53 +83,92 @@ export const RoomMatrixDetailDrawer: React.FC<RoomMatrixDetailDrawerProps> =
             </Descriptions>
 
             {selectedCell.stay ? (
-              <div
-                style={{
-                  padding: 14,
-                  backgroundColor: '#e6f7ef',
-                  borderRadius: 6,
-                  border: '1px solid #95de64',
-                  marginBottom: 20,
-                }}
-              >
-                <Title level={5} style={{ margin: 0, color: '#1b4d3e' }}>
-                  <CheckCircleOutlined style={{ marginRight: 6 }} /> Khách Đang
-                  Lưu Trú
-                </Title>
-                <div style={{ marginTop: 8, fontSize: 13 }}>
-                  <p style={{ margin: '4px 0' }}>
-                    <strong>Khách hàng:</strong>{' '}
-                    {selectedCell.stay.bookerGuest?.fullName}
-                  </p>
-                  <p style={{ margin: '4px 0' }}>
-                    <strong>Mã đặt phòng:</strong> #
-                    {selectedCell.stay.confirmationCode}
-                  </p>
-                  <p style={{ margin: '4px 0' }}>
-                    <strong>Nhận phòng lúc:</strong>{' '}
-                    {formatHotelDate(
-                      selectedCell.stay.actualCheckinAt,
-                      timezone,
-                      true,
-                    )}
-                  </p>
-                </div>
-                <Button
-                  type="primary"
-                  size="small"
-                  style={{
-                    backgroundColor: '#1b4d3e',
-                    borderColor: '#1b4d3e',
-                    marginTop: 10,
-                  }}
-                  onClick={() => {
-                    onClose();
-                    navigate('/stays');
-                  }}
-                >
-                  Đến trang Quản lý Lưu trú
-                </Button>
-              </div>
+              (() => {
+                const isDueOut = selectedCell.stayPhase === 'DUE_OUT';
+                const isOverdue = selectedCell.stayPhase === 'OVERDUE';
+                const cardStyle = isOverdue
+                  ? {
+                      bg: '#fff2e8',
+                      border: '#ffbb96',
+                      heading: '#d4380d',
+                      title: 'Khách Quá Hạn Trả Phòng',
+                    }
+                  : isDueOut
+                    ? {
+                        bg: '#fffbe6',
+                        border: '#ffe58f',
+                        heading: '#ad6800',
+                        title: 'Khách Chờ Trả Phòng Hôm Nay',
+                      }
+                    : {
+                        bg: '#e6f7ef',
+                        border: '#95de64',
+                        heading: '#1b4d3e',
+                        title: 'Khách Đang Lưu Trú',
+                      };
+                const StayIcon =
+                  isDueOut || isOverdue
+                    ? ClockCircleOutlined
+                    : CheckCircleOutlined;
+
+                return (
+                  <div
+                    style={{
+                      padding: 14,
+                      backgroundColor: cardStyle.bg,
+                      borderRadius: 6,
+                      border: `1px solid ${cardStyle.border}`,
+                      marginBottom: 20,
+                    }}
+                  >
+                    <Title
+                      level={5}
+                      style={{ margin: 0, color: cardStyle.heading }}
+                    >
+                      <StayIcon style={{ marginRight: 6 }} /> {cardStyle.title}
+                    </Title>
+                    <div style={{ marginTop: 8, fontSize: 13 }}>
+                      <p style={{ margin: '4px 0' }}>
+                        <strong>Khách hàng:</strong>{' '}
+                        {selectedCell.stay.bookerGuest?.fullName}
+                      </p>
+                      <p style={{ margin: '4px 0' }}>
+                        <strong>Mã đặt phòng:</strong> #
+                        {selectedCell.stay.confirmationCode}
+                      </p>
+                      <p style={{ margin: '4px 0' }}>
+                        <strong>Nhận phòng lúc:</strong>{' '}
+                        {formatHotelDate(
+                          selectedCell.stay.actualCheckinAt,
+                          timezone,
+                          true,
+                        )}
+                      </p>
+                      {selectedCell.stay.checkOutDate && (
+                        <p style={{ margin: '4px 0' }}>
+                          <strong>Ngày trả phòng dự kiến:</strong>{' '}
+                          {formatDateOnly(selectedCell.stay.checkOutDate)}
+                        </p>
+                      )}
+                    </div>
+                    <Button
+                      type="primary"
+                      size="small"
+                      style={{
+                        backgroundColor: '#1b4d3e',
+                        borderColor: '#1b4d3e',
+                        marginTop: 10,
+                      }}
+                      onClick={() => {
+                        onClose();
+                        navigate('/stays');
+                      }}
+                    >
+                      Đến trang Quản lý Lưu trú
+                    </Button>
+                  </div>
+                );
+              })()
             ) : selectedCell.block ? (
               <div
                 style={{

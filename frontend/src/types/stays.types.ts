@@ -23,6 +23,8 @@ export interface StaySummaryItem {
     name: string;
   };
   status: StayStatus;
+  checkInDate?: string;
+  checkOutDate?: string;
   actualCheckinAt: string;
   actualCheckoutAt: string | null;
 }

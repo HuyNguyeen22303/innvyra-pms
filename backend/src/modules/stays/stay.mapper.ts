@@ -27,6 +27,8 @@ export function staySummary(record: Summary, role: RoleCode) {
     },
     roomType: { ...record.currentRoom.roomType, id: record.currentRoom.roomType.id.toString() },
     status: record.status,
+    checkInDate: asDateOnly(reservation.checkInDate),
+    checkOutDate: asDateOnly(reservation.checkOutDate),
     actualCheckinAt: record.actualCheckinAt,
     actualCheckoutAt: record.actualCheckoutAt,
   };

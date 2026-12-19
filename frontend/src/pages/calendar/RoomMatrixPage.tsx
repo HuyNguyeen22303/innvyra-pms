@@ -204,8 +204,17 @@ const RoomMatrix: React.FC<{ today: string; timezone: string }> = ({
     () =>
       new Map<string, RoomStayEntry>(
         (staysQuery.data ?? []).flatMap((stay) => {
-          const date = hotelClock(timezone, new Date(stay.actualCheckinAt))?.date;
-          return stay.room && date ? [[stay.room.id, { stay, date }] as const] : [];
+          const date =
+            hotelClock(timezone, new Date(stay.actualCheckinAt))?.date ??
+            stay.checkInDate;
+          return stay.room && date
+            ? [
+                [
+                  stay.room.id,
+                  { stay, date, checkOutDate: stay.checkOutDate },
+                ] as const,
+              ]
+            : [];
         }),
       ),
     [staysQuery.data, timezone],
@@ -402,6 +411,7 @@ const RoomMatrix: React.FC<{ today: string; timezone: string }> = ({
           >
             <Space size={6} wrap>
               <Tag color="success">● Có khách</Tag>
+              <Tag color="warning">● Chờ trả / Quá hạn</Tag>
               <Tag color="error">● Khóa bảo trì</Tag>
               <Tag color="cyan">● Sẵn sàng</Tag>
               <Tag color="default">○ Trống</Tag>

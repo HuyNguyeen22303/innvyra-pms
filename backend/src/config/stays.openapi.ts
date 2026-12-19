@@ -50,6 +50,8 @@ const summary = {
     properties: { id, code: { type: 'string' }, name: { type: 'string' } },
   },
   status,
+  checkInDate: { type: 'string', format: 'date' },
+  checkOutDate: { type: 'string', format: 'date' },
   actualCheckinAt: timestamp,
   actualCheckoutAt: { ...timestamp, nullable: true },
 };
@@ -157,6 +159,8 @@ const example = {
   room: { id: '301', roomNumber: '301', housekeepingStatus: 'READY' },
   roomType: { id: '2', code: 'DELUXE', name: 'Deluxe' },
   status: 'CHECKED_IN',
+  checkInDate: '2026-10-20',
+  checkOutDate: '2026-10-22',
   actualCheckinAt: '2026-10-20T07:00:00.000Z',
   actualCheckoutAt: null,
 };
